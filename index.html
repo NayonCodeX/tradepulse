@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradePulse — Live Market Analyzer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #05080a; color: #e8f0e8; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; min-height: 100vh; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 20px; background: linear-gradient(90deg, #04140a, #061a12 55%, #0a1a2a); border-bottom: 1px solid #12351f; }
+  .logo { font-size: 26px; font-weight: 900; letter-spacing: 1px; color: #00ff88; text-shadow: 0 0 18px rgba(0,255,136,.55); }
+  .logo span { color: #00c8ff; }
+  .badge-live { background: #00ff88; color: #04140a; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 20px; }
+  .badge-live::before { content: "● "; }
+  .clock { margin-left: auto; text-align: right; }
+  .clock .time { font-size: 22px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+  .clock .date { font-size: 12px; color: #9fb8a8; }
+  .market-status { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 20px; }
+  .market-status.open { background: rgba(0,255,136,.15); color: #00ff88; border: 1px solid #00ff88; }
+  .market-status.closed { background: rgba(255,60,60,.12); color: #ff5c5c; border: 1px solid #ff5c5c; }
+  .layout { display: grid; grid-template-columns: 250px 1fr 290px; gap: 14px; padding: 14px 20px; }
+  .panel { background: #0a1210; border: 1px solid #16301f; border-radius: 14px; padding: 14px; }
+  .panel h3 { font-size: 13px; letter-spacing: 1.5px; color: #8fb89c; text-transform: uppercase; margin-bottom: 10px; }
+  .pair { display: flex; justify-content: space-between; align-items: center; padding: 10px 10px; border-radius: 9px; cursor: pointer; border: 1px solid transparent; }
+  .pair:hover { background: #10231a; }
+  .pair.active { background: #10231a; border-color: #00ff88; }
+  .pair .sym { font-weight: 800; font-size: 14px; }
+  .pair .prc { font-variant-numeric: tabular-nums; font-size: 14px; }
+  .pair .chg { font-size: 12px; font-weight: 700; }
+  .up { color: #00ff88; } .down { color: #ff5c5c; }
+  .pair .src { font-size: 10px; color: #7fa08a; display: block; }
+  .group-label { font-size: 11px; color: #8fb89c; letter-spacing: 1px; margin: 10px 4px 4px; text-transform: uppercase; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; margin-bottom: 8px; }
+  .chart-head .sym { font-size: 22px; font-weight: 900; }
+  .chart-head .prc { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .chart-head .tf span { font-size: 12px; padding: 4px 9px; border-radius: 16px; background: #122b1c; color: #9fb8a8; margin-right: 4px; cursor: pointer; }
+  .chart-head .tf span.on { background: #00ff88; color: #04140a; font-weight: 800; }
+  .tv-wrap { border-radius: 10px; overflow: hidden; background: #070d0a; }
+  #tvChart { height: 420px; }
+  #tvTA { margin-top: 12px; }
+  #chart { width: 100%; height: 300px; display: block; background: #070d0a; border-radius: 10px; }
+  .tv-fallback { padding: 40px 16px; text-align: center; color: #9fb8a8; font-size: 14px; line-height: 1.8; }
+  .signal { text-align: center; padding: 18px 10px; border-radius: 14px; margin-bottom: 12px; }
+  .signal.buy { background: linear-gradient(160deg, #003d22, #00693a); border: 2px solid #00ff88; box-shadow: 0 0 26px rgba(0,255,136,.25); }
+  .signal.sell { background: linear-gradient(160deg, #3d0505, #6e0d0d); border: 2px solid #ff5c5c; box-shadow: 0 0 26px rgba(255,60,60,.25); }
+  .signal.wait { background: #122b1c; border: 2px solid #2a4a35; }
+  .signal .big { font-size: 40px; font-weight: 900; letter-spacing: 2px; }
+  .signal.buy .big { color: #00ff88; } .signal.sell .big { color: #ff5c5c; } .signal.wait .big { color: #ffbf00; font-size: 26px; }
+  .signal .conf { font-size: 14px; margin-top: 4px; color: #e8f0e8; }
+  .signal .bar { height: 8px; background: rgba(255,255,255,.15); border-radius: 6px; margin-top: 10px; overflow: hidden; }
+  .signal .bar i { display: block; height: 100%; background: #00ff88; }
+  .signal.sell .bar i { background: #ff5c5c; }
+  .ind { display: flex; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid #122b1c; font-size: 14px; }
+  .ind b { font-variant-numeric: tabular-nums; }
+  .src-line { font-size: 12px; color: #9fb8a8; line-height: 1.6; margin-top: 10px; }
+  .src-line b { color: #00c8ff; }
+  .sessions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .sess { background: #0a1210; border: 1px solid #16301f; border-radius: 10px; padding: 10px; font-size: 13px; }
+  .sess .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .sess .dot.on { background: #00ff88; box-shadow: 0 0 8px #00ff88; }
+  .sess .dot.off { background: #ff5c5c; }
+  .sess small { display: block; color: #9fb8a8; margin-top: 3px; font-size: 11px; }
+  .settings { margin: 0 20px 14px; }
+  .settings .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+  .settings input { flex: 1; min-width: 220px; background: #071009; border: 1px solid #1d4a2c; color: #e8f0e8; border-radius: 9px; padding: 10px 12px; font-size: 14px; }
+  .settings button { background: #00ff88; color: #04140a; border: none; border-radius: 9px; padding: 10px 16px; font-weight: 800; cursor: pointer; }
+  .settings button.ghost { background: transparent; color: #ff5c5c; border: 1px solid #ff5c5c; }
+  .settings .hint { font-size: 13px; color: #9fb8a8; line-height: 1.7; margin-top: 8px; }
+  .settings .hint b { color: #ffbf00; }
+  .otc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+  .otc-card { background: #0d1a12; border: 1px solid #1d4a2c; border-radius: 10px; padding: 12px; cursor: pointer; }
+  .otc-card.active { border-color: #00ff88; }
+  .otc-card .sym { font-weight: 800; }
+  .otc-card .prc { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .otc-card .sig { font-size: 13px; font-weight: 800; margin-top: 4px; }
+  .foot { padding: 12px 20px 20px; color: #8fae97; font-size: 12px; line-height: 1.7; }
+  .foot b { color: #ffbf00; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .clock { margin-left: 0; } #tvChart { height: 340px; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">Trade<span>Pulse</span></div>
+  <span class="badge-live">LIVE</span>
+  <div class="clock"><div class="time" id="clock">--:--:--</div><div class="date" id="dateline">ঢাকা, বাংলাদেশ</div></div>
+  <div class="market-status open" id="mktStatus">● FOREX খোলা</div>
+</div>
+
+<div class="layout">
+  <div class="panel">
+    <h3>📊 মার্কেট — সব পেয়ার</h3>
+    <div id="pairList"></div>
+    <div class="group-label">Quotex OTC</div>
+    <div id="otcList"><div style="font-size:13px;color:#9fb8a8;line-height:1.7">OTC ডেটার জন্য নিচে otcharts.com থেকে ফ্রি key নিয়ে বসাও।</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="chart-head">
+      <span class="sym" id="chartSym">EUR/USD</span>
+      <span class="prc up" id="chartPrc">…</span>
+      <span class="chg up" id="chartChg"></span>
+      <span class="tf" style="margin-left:auto" id="tfBtns"><span data-tf="1" class="on">1m</span><span data-tf="5">5m</span><span data-tf="15">15m</span><span data-tf="60">1h</span></span>
+    </div>
+    <div class="tv-wrap" id="tvChart"></div>
+    <div id="customChartWrap" style="display:none">
+      <canvas id="chart" width="900" height="300"></canvas>
+      <div style="font-size:12px;color:#9fb8a8;margin-top:6px">OTC ক্যান্ডেল (OTCharts) — এই চার্টেই ইঞ্জিন অ্যানালাইসিস করে</div>
+    </div>
+    <div id="tvTA"></div>
+    <div class="sessions" id="sessions"></div>
+  </div>
+
+  <div class="panel">
+    <h3>🎯 অটো সিগন্যাল — <span id="sigSym">EUR/USD</span></h3>
+    <div class="signal wait" id="signalBox">
+      <div class="big" id="sigBig">লোড হচ্ছে…</div>
+      <div class="conf">কনফিডেন্স: <b id="sigConf">—</b></div>
+      <div class="bar"><i id="sigBar" style="width:0%"></i></div>
+      <div class="conf" style="margin-top:8px" id="sigNote">লাইভ ডেটা আসছে…</div>
+    </div>
+    <div class="ind"><span>RSI (14)</span><b id="indRsi">—</b></div>
+    <div class="ind"><span>MACD</span><b id="indMacd">—</b></div>
+    <div class="ind"><span>EMA 9 / 21</span><b id="indEma">—</b></div>
+    <div class="ind"><span>Bollinger</span><b id="indBb">—</b></div>
+    <div class="ind"><span>ATR (ভোলাটিলিটি)</span><b id="indAtr">—</b></div>
+    <div class="ind"><span>ট্রেন্ড</span><b id="indTrend">—</b></div>
+    <div class="src-line" id="srcLine">সিগন্যালের উৎস: —</div>
+    <div class="src-line">অটো রিফ্রেশ: ক্রিপ্টো ৩০ সেকেন্ড • ফরেক্স TradingView লাইভ • শেষ আপডেট: <b id="lastUpd">—</b></div>
+  </div>
+</div>
+
+<div class="panel settings">
+  <h3>🔑 Quotex OTC ডেটা (OTCharts) — ফ্রি key</h3>
+  <div class="hint">OTC পেয়ারগুলো (EURUSD_otc, GBPUSD_otc…) Quotex-এর নিজের প্রাইস — এগুলো শুধু OTCharts দিয়ে আনা যায়। <b>otcharts.com</b>-এ গিয়ে ফ্রি অ্যাকাউন্ট খুলে key বানাও, এখানে বসাও। key শুধু তোমার নিজের ডিভাইসে থাকবে (localStorage), আর কোথাও পাঠানো হবে না — শুধু otcharts.com-এ ডেটা আনতে ব্যবহার হবে। Quotex লগইন কখনো চাওয়া হয় না।</div>
+  <div class="row">
+    <input type="password" id="otcKey" placeholder="OTCharts API key এখানে বসাও" autocomplete="off">
+    <button onclick="saveOtcKey()">সেভ করো</button>
+    <button class="ghost" onclick="clearOtcKey()">মুছে ফেলো</button>
+    <span id="otcStatus" style="font-size:13px"></span>
+  </div>
+  <div class="otc-grid" id="otcGrid"></div>
+</div>
+
+<div class="foot">
+  <b>⚠️ সতর্কতা:</b> কোনো ইন্ডিকেটর বা সিগন্যাল ১০০% নিশ্চয়তা দেয় না — সিগন্যাল মানে সম্ভাবনা, গ্যারান্টি না।
+  এই টুল শুধু অ্যানালাইসিস দেখায়, ট্রেড করে না এবং Quotex-এ অর্ডার দেয় না। ট্রেডের সিদ্ধান্ত তোমার নিজের।
+  সব সময় ঢাকা সময় (UTC+6) অনুযায়ী দেখানো হয়। ফরেক্স মার্কেট শনি-রবি বন্ধ থাকে (শনিবার ভোর ৪টা – সোমবার ভোর ৪টা ঢাকা সময়, আনুমানিক)।
+  ডেটা: TradingView (চার্ট ও অ্যানালাইসিস), Binance পাবলিক API (ক্রিপ্টো), exchangerate-api (ফরেক্স রেট), gold-api (সোনা), OTCharts (Quotex OTC — key থাকলে)।
+  <br>Made by Nayon Ahamed · NayonCodeX — <a href="https://github.com/NayonCodeX" style="color:#00c8ff">GitHub</a> · <a href="https://facebook.com/NayonAhamedOfficial" style="color:#00c8ff">Facebook</a>
+</div>
+
+<script>
+"use strict";
+/* ---------- Pair model ----------
+   engine: 'binance' = own engine from live candles
+           'tv'      = TradingView TA widget signal (no keyless candle source)
+           'otc'     = own engine from OTCharts OTC candles */
+const PAIRS = [
+  { sym: 'EUR/USD', tv: 'FX:EURUSD', dec: 4, engine: 'tv', fx: 'EUR', inv: true },
+  { sym: 'GBP/USD', tv: 'FX:GBPUSD', dec: 4, engine: 'tv', fx: 'GBP', inv: true },
+  { sym: 'USD/JPY', tv: 'FX:USDJPY', dec: 2, engine: 'tv', fx: 'JPY', inv: false },
+  { sym: 'AUD/USD', tv: 'FX:AUDUSD', dec: 4, engine: 'tv', fx: 'AUD', inv: true },
+  { sym: 'USD/CAD', tv: 'FX:USDCAD', dec: 4, engine: 'tv', fx: 'CAD', inv: false },
+  { sym: 'NZD/USD', tv: 'FX:NZDUSD', dec: 4, engine: 'tv', fx: 'NZD', inv: true },
+  { sym: 'XAU/USD', tv: 'OANDA:XAUUSD', dec: 1, engine: 'tv', gold: true },
+  { sym: 'BTC/USD', tv: 'BINANCE:BTCUSDT', dec: 0, engine: 'binance', bin: 'BTCUSDT' },
+  { sym: 'ETH/USD', tv: 'BINANCE:ETHUSDT', dec: 0, engine: 'binance', bin: 'ETHUSDT' },
+];
+const OTC_PAIRS = [
+  { sym: 'EURUSD_otc', label: 'EUR/USD (OTC)', otc: 'EURUSD_otc', dec: 4 },
+  { sym: 'GBPUSD_otc', label: 'GBP/USD (OTC)', otc: 'GBPUSD_otc', dec: 4 },
+  { sym: 'USDJPY_otc', label: 'USD/JPY (OTC)', otc: 'USDJPY_otc', dec: 2 },
+  { sym: 'XAUUSD_otc', label: 'Gold (OTC)', otc: 'XAUUSD_otc', dec: 1 },
+];
+const TF_MAP = { '1': '1', '5': '5', '15': '15', '60': '60' };       // TradingView interval
+const BIN_TF = { '1': '1m', '5': '5m', '15': '15m', '60': '1h' };     // Binance interval
+const OTC_TF = { '1': 60, '5': 300, '15': 900, '60': 3600 };          // OTCharts tf (seconds)
+let active = 0, activeOtc = -1, tf = '1', candles = [], otcCandles = {}, otcPrices = {};
+let fxRates = null, fxOpen = {}, otcKey = localStorage.getItem('tradepulse_otc_key') || '';
+
+const $ = id => document.getElementById(id);
+function fmt(dec, v) { return v == null || isNaN(v) ? '—' : v.toFixed(dec); }
+function dhakaParts() {
+  const now = new Date();
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', weekday: 'short', hour: 'numeric', hour12: false }).formatToParts(now);
+  return { wd: p.find(x => x.type === 'weekday').value, hr: +p.find(x => x.type === 'hour').value };
+}
+function dhakaTime() {
+  return new Intl.DateTimeFormat('bn-BD', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date());
+}
+
+// ---- Dhaka clock + market status + sessions ----
+function tickClock() {
+  const now = new Date();
+  $('clock').textContent = new Intl.DateTimeFormat('bn-BD', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(now) + ' (ঢাকা)';
+  $('dateline').textContent = new Intl.DateTimeFormat('bn-BD', { timeZone: 'Asia/Dhaka', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+  const { wd, hr } = dhakaParts();
+  const closed = (wd === 'Sat') || (wd === 'Sun' && hr < 4) || (wd === 'Mon' && hr < 4);
+  const st = $('mktStatus');
+  if (closed) { st.textContent = '● FOREX বন্ধ (শনি-রবি)'; st.className = 'market-status closed'; }
+  else { st.textContent = '● FOREX খোলা'; st.className = 'market-status open'; }
+  const S = [
+    { n: 'সিডনি', open: hr >= 3 && hr < 12, h: 'ভোর ৩টা – দুপুর ১২টা' },
+    { n: 'টোকিও', open: hr >= 6 && hr < 15, h: 'সকাল ৬টা – বিকাল ৩টা' },
+    { n: 'লন্ডন', open: hr >= 14 && hr < 23, h: 'দুপুর ২টা – রাত ১১টা' },
+    { n: 'নিউইয়র্ক', open: hr >= 19 || hr < 4, h: 'সন্ধ্যা ৭টা – ভোর ৪টা' },
+  ];
+  $('sessions').innerHTML = S.map(s =>
+    `<div class="sess"><span class="dot ${s.open ? 'on' : 'off'}"></span><b>${s.n}</b> — ${s.open ? 'খোলা' : 'বন্ধ'}<small>ঢাকা সময়: ${s.h}</small></div>`).join('');
+}
+
+// ---- TradingView widgets (official embeds) ----
+function tvScript(src, config, container, fallbackText) {
+  container.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'tradingview-widget-container';
+  const w = document.createElement('div');
+  w.className = 'tradingview-widget-container__widget';
+  wrap.appendChild(w);
+  const s = document.createElement('script');
+  s.type = 'text/javascript';
+  s.src = src;
+  s.async = true;
+  s.textContent = JSON.stringify(config);
+  s.onerror = () => {
+    container.innerHTML = `<div class="tv-fallback">${fallbackText}</div>`;
+  };
+  wrap.appendChild(s);
+  container.appendChild(wrap);
+}
+function loadTV() {
+  const p = PAIRS[active];
+  if (activeOtc >= 0) return; // OTC pairs use the canvas chart
+  tvScript('https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js', {
+    autosize: true, symbol: p.tv, interval: TF_MAP[tf], timezone: 'Asia/Dhaka',
+    theme: 'dark', style: '1', locale: 'en', backgroundColor: 'rgba(7, 13, 10, 1)',
+    gridColor: 'rgba(46, 46, 46, 0.3)', hide_top_toolbar: false, allow_symbol_change: true,
+    studies: ['EMA9@tv-basicstudies', 'EMA21@tv-basicstudies'], support_host: 'https://www.tradingview.com'
+  }, $('tvChart'), '📉 লাইভ চার্ট লোড হয়নি — ইন্টারনেট কানেকশন চেক করো, তারপর পেজ রিফ্রেশ করো।');
+  tvScript('https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js', {
+    interval: TF_MAP[tf] + 'm', width: '100%', isTransparent: true, height: 380,
+    symbol: p.tv, showIntervalTabs: true, displayMode: 'multiple', locale: 'en', colorTheme: 'dark'
+  }, $('tvTA'), '📊 TradingView অ্যানালাইসিস লোড হয়নি — ইন্টারনেট কানেকশন চেক করো।');
+}
+
+// ---- Pair list ----
+function renderPairs() {
+  $('pairList').innerHTML = PAIRS.map((p, i) => {
+    const chg = p.chg;
+    return `<div class="pair ${i === active && activeOtc < 0 ? 'active' : ''}" onclick="selectPair(${i})">
+      <span><span class="sym">${p.sym}</span><span class="src">${p.engine === 'binance' ? 'Binance লাইভ' : 'TradingView'}</span></span>
+      <span class="prc">${fmt(p.dec, p.price)}</span>
+      <span class="chg ${chg == null ? '' : (chg >= 0 ? 'up' : 'down')}">${chg == null ? '' : (chg >= 0 ? '▲ ' : '▼ ') + Math.abs(chg).toFixed(2) + '%'}</span>
+    </div>`;
+  }).join('');
+  if (otcKey) {
+    $('otcList').innerHTML = OTC_PAIRS.map((o, i) =>
+      `<div class="pair ${i === activeOtc ? 'active' : ''}" onclick="selectOtc(${i})">
+        <span><span class="sym">${o.label}</span><span class="src">OTCharts লাইভ</span></span>
+        <span class="prc">${fmt(o.dec, otcPrices[o.otc])}</span>
+        <span class="chg" id="otc-chg-${i}"></span>
+      </div>`).join('');
+  } else {
+    $('otcList').innerHTML = '<div style="font-size:13px;color:#9fb8a8;line-height:1.7">OTC ডেটার জন্য নিচে otcharts.com থেকে ফ্রি key নিয়ে বসাও।</div>';
+  }
+}
+function selectPair(i) {
+  active = i; activeOtc = -1; candles = [];
+  $('customChartWrap').style.display = 'none';
+  $('tvChart').style.display = '';
+  $('tvTA').style.display = '';
+  renderPairs(); updateHeader(); loadTV(); refreshEngine();
+}
+function selectOtc(i) {
+  activeOtc = i; active = -1;
+  $('tvChart').style.display = 'none';
+  $('tvTA').style.display = 'none';
+  $('customChartWrap').style.display = '';
+  renderPairs(); updateHeader();
+  const o = OTC_PAIRS[i];
+  candles = otcCandles[o.otc] || [];
+  if (candles.length) { drawChart(); updateSignal(candles, 'otc'); }
+  else { setWaiting('OTC ক্যান্ডেল আসছে…'); fetchOtc(); }
+}
+function updateHeader() {
+  const p = activeOtc >= 0 ? OTC_PAIRS[activeOtc] : PAIRS[active];
+  const label = activeOtc >= 0 ? p.label : p.sym;
+  $('chartSym').textContent = label;
+  $('sigSym').textContent = label;
+  const price = activeOtc >= 0 ? otcPrices[p.otc] : p.price;
+  $('chartPrc').textContent = fmt(p.dec, price);
+  $('chartPrc').className = 'prc';
+}
+
+// ---- Live price polling (keyless) ----
+async function fetchFx() {
+  try {
+    const r = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    const d = await r.json();
+    if (!d.rates) return;
+    fxRates = d.rates;
+    PAIRS.forEach(p => {
+      if (!p.fx) return;
+      const rate = d.rates[p.fx];
+      if (!rate) return;
+      const v = p.inv ? 1 / rate : rate;
+      if (fxOpen[p.sym] == null) fxOpen[p.sym] = v;
+      p.price = v;
+      p.chg = ((v - fxOpen[p.sym]) / fxOpen[p.sym]) * 100;
+    });
+    renderPairs(); updateHeader();
+  } catch (e) { /* offline — prices stay "—" */ }
+}
+async function fetchGold() {
+  try {
+    const r = await fetch('https://api.gold-api.com/price/XAU');
+    const d = await r.json();
+    if (d.price) {
+      const p = PAIRS.find(x => x.gold);
+      if (fxOpen[p.sym] == null) fxOpen[p.sym] = d.price;
+      p.price = d.price;
+      p.chg = ((d.price - fxOpen[p.sym]) / fxOpen[p.sym]) * 100;
+      renderPairs(); updateHeader();
+    }
+  } catch (e) { /* offline */ }
+}
+const BIN_HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
+async function binGet(path) {
+  for (const h of BIN_HOSTS) {
+    try {
+      const r = await fetch(h + path);
+      if (r.ok) return await r.json();
+    } catch (e) { /* try next host */ }
+  }
+  return null;
+}
+async function fetchCryptoPrices() {
+  const d = await binGet('/api/v3/ticker/price?symbols=["BTCUSDT","ETHUSDT"]');
+  if (!d || !Array.isArray(d)) return;
+  d.forEach(t => {
+    const p = PAIRS.find(x => x.bin === t.symbol);
+    if (!p) return;
+    const v = parseFloat(t.price);
+    if (fxOpen[p.sym] == null) fxOpen[p.sym] = v;
+    p.price = v;
+    p.chg = ((v - fxOpen[p.sym]) / fxOpen[p.sym]) * 100;
+  });
+  renderPairs(); updateHeader();
+}
+
+// ---- Indicator engine (RSI 14, MACD 12/26/9, EMA 9/21, Bollinger, ATR) ----
+function emaArr(data, n) {
+  const k = 2 / (n + 1);
+  let e = data[0]; const out = [];
+  data.forEach(v => { e = v * k + e * (1 - k); out.push(e); });
+  return out;
+}
+function rsi(closes, n = 14) {
+  let g = 0, l = 0;
+  for (let i = closes.length - n; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) g += d; else l -= d;
+  }
+  const rs = l === 0 ? 100 : g / l;
+  return 100 - 100 / (1 + rs);
+}
+function sma(data, n) {
+  const s = data.slice(-n);
+  return s.reduce((a, b) => a + b, 0) / s.length;
+}
+function stddev(data, n) {
+  const m = sma(data, n);
+  const s = data.slice(-n);
+  return Math.sqrt(s.reduce((a, b) => a + (b - m) * (b - m), 0) / n);
+}
+function macd(closes) {
+  const e12 = emaArr(closes, 12), e26 = emaArr(closes, 26);
+  const line = closes.map((_, i) => e12[i] - e26[i]);
+  const sig = emaArr(line.slice(26), 9);
+  const last = line[line.length - 1], lastSig = sig[sig.length - 1];
+  return { hist: last - lastSig, bull: last > lastSig };
+}
+function analyze(closes) {
+  if (closes.length < 30) return null;
+  const r = rsi(closes);
+  const e9 = emaArr(closes, 9), e21 = emaArr(closes, 21);
+  const e9l = e9[e9.length - 1], e21l = e21[e21.length - 1];
+  const m = macd(closes);
+  const bbMid = sma(closes, 20), bbSd = stddev(closes, 20);
+  const last = closes[closes.length - 1];
+  const atr = closes.slice(-14).reduce((a, _, i, arr) => i === 0 ? a : a + Math.abs(arr[i] - arr[i - 1]), 0) / 13;
+  let score = 0;
+  if (e9l > e21l) score += 2; else score -= 2;
+  if (last > e9l) score += 1; else score -= 1;
+  if (m.bull) score += 2; else score -= 2;
+  if (r > 55) score += 1; else if (r < 45) score -= 1;
+  if (last > bbMid) score += 1; else score -= 1;
+  const up = score > 0;
+  const conf = Math.round(Math.min(92, Math.max(54, 62 + Math.abs(score) * 5 + Math.abs(r - 50) * 0.35)));
+  return { r, up, conf, score, macdBull: m.bull, e9l, e21l, bbMid, bbSd, last, atr };
+}
+function setWaiting(note) {
+  const box = $('signalBox');
+  box.className = 'signal wait';
+  $('sigBig').textContent = 'অপেক্ষা…';
+  $('sigConf').textContent = '—';
+  $('sigBar').style.width = '0%';
+  $('sigNote').textContent = note || 'লাইভ ডেটা আসছে…';
+  ['indRsi', 'indMacd', 'indEma', 'indBb', 'indAtr', 'indTrend'].forEach(id => $(id).textContent = '—');
+}
+function updateSignal(c, source) {
+  if (!c || c.length < 30) { setWaiting('ক্যান্ডেল ডেটা যথেষ্ট নয় — একটু পর আবার চেষ্টা হবে।'); return; }
+  const closes = c.map(x => x.c);
+  const a = analyze(closes);
+  if (!a) { setWaiting('অ্যানালাইসিস করা যাচ্ছে না।'); return; }
+  const box = $('signalBox');
+  box.className = 'signal ' + (a.up ? 'buy' : 'sell');
+  $('sigBig').textContent = a.up ? '▲ BUY' : '▼ SELL';
+  $('sigConf').textContent = a.conf + '%';
+  $('sigBar').style.width = a.conf + '%';
+  $('sigNote').textContent = a.up
+    ? 'ট্রেন্ড উপরে — RSI, MACD ও EMA বাইয়ের পক্ষে' : 'ট্রেন্ড নিচে — RSI, MACD ও EMA সেলের পক্ষে';
+  $('indRsi').textContent = a.r.toFixed(1) + (a.r > 70 ? ' (ওভারবট)' : a.r < 30 ? ' (ওভারসোল্ড)' : '');
+  const m = $('indMacd'); m.textContent = a.macdBull ? 'Bullish ▲' : 'Bearish ▼'; m.className = a.macdBull ? 'up' : 'down';
+  const e = $('indEma'); e.textContent = a.e9l > a.e21l ? 'গোল্ডেন ক্রস ▲' : 'ডেথ ক্রস ▼'; e.className = a.e9l > a.e21l ? 'up' : 'down';
+  $('indBb').textContent = a.last > a.bbMid + a.bbSd ? 'আপার ব্যান্ডের উপরে' : a.last > a.bbMid ? 'মিডল ব্যান্ডের উপরে' : 'মিডল ব্যান্ডের নিচে';
+  $('indAtr').textContent = a.atr.toFixed(4);
+  const t = $('indTrend'); t.textContent = a.up ? 'UPTREND ▲' : 'DOWNTREND ▼'; t.className = a.up ? 'up' : 'down';
+  $('srcLine').innerHTML = 'সিগন্যালের উৎস: <b>' + source + '</b> — RSI(14) + MACD + EMA 9/21 + Bollinger থেকে অটো হিসাব। কোনো সিগন্যালই ১০০% না।';
+  $('lastUpd').textContent = dhakaTime();
+}
+function showTvSignalNote() {
+  const box = $('signalBox');
+  box.className = 'signal wait';
+  $('sigBig').textContent = 'TradingView সিগন্যাল';
+  $('sigConf').textContent = '—';
+  $('sigBar').style.width = '0%';
+  $('sigNote').textContent = 'এই পেয়ারের লাইভ Buy/Sell সারাংশ নিচের TradingView অ্যানালাইসিসে দেখো (কোনো ফ্রি key ছাড়া ক্যান্ডেল ডেটা নেই বলে নিজের ইঞ্জিন এখানে চলে না)।';
+  ['indRsi', 'indMacd', 'indEma', 'indBb', 'indAtr', 'indTrend'].forEach(id => $(id).textContent = '—');
+  $('srcLine').innerHTML = 'সিগন্যালের উৎস: <b>TradingView অ্যানালাইসিস (লাইভ)</b> — নিচের উইজেটে Buy/Sell সারাংশ দেখো।';
+  $('lastUpd').textContent = dhakaTime();
+}
+
+// ---- Engine refresh (crypto via Binance, OTC via OTCharts) ----
+async function refreshEngine() {
+  if (activeOtc >= 0) { fetchOtc(); return; }
+  const p = PAIRS[active];
+  if (p.engine === 'binance') {
+    const d = await binGet('/api/v3/klines?symbol=' + p.bin + '&interval=' + BIN_TF[tf] + '&limit=100');
+    if (Array.isArray(d) && d.length >= 30) {
+      candles = d.map(k => ({ o: +k[1], h: +k[2], l: +k[3], c: +k[4], t: k[0] }));
+      updateSignal(candles, 'Binance লাইভ ক্যান্ডেল (নিজের ইঞ্জিন)');
+    } else {
+      setWaiting('Binance ক্যান্ডেল আসেনি — ইন্টারনেট চেক করো, একটু পর আবার চেষ্টা হবে।');
+      $('srcLine').innerHTML = 'সিগন্যালের উৎস: <b>Binance লাইভ ক্যান্ডেল (নিজের ইঞ্জিন)</b> — ডেটা আসেনি।';
+    }
+  } else {
+    showTvSignalNote();
+  }
+}
+
+// ---- Canvas chart (OTC pairs — TradingView-এ Quotex OTC নেই) ----
+function drawChart() {
+  const cv = $('chart'), ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!candles.length) return;
+  const all = candles.flatMap(c => [c.h, c.l]);
+  const hi = Math.max(...all), lo = Math.min(...all), pad = (hi - lo) * 0.12 || 1;
+  const y = v => H - ((v - (lo - pad)) / ((hi - lo) + pad * 2)) * H;
+  const bw = W / candles.length;
+  candles.forEach((c, i) => {
+    const x = i * bw + bw / 2, up = c.c >= c.o, col = up ? '#00ff88' : '#ff5c5c';
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, y(c.h)); ctx.lineTo(x, y(c.l)); ctx.stroke();
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    ctx.fillRect(x - bw * 0.32, top, bw * 0.64, Math.max(2, bot - top));
+  });
+  const closes = candles.map(c => c.c);
+  [[9, '#00c8ff'], [21, '#ffbf00']].forEach(([n, col]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+    emaArr(closes, n).forEach((v, i) => { const x = i * bw + bw / 2; i ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)); });
+    ctx.stroke();
+  });
+  const last = closes[closes.length - 1];
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(255,255,255,.5)';
+  ctx.beginPath(); ctx.moveTo(0, y(last)); ctx.lineTo(W, y(last)); ctx.stroke(); ctx.setLineDash([]);
+}
+
+// ---- OTCharts (Quotex OTC) ----
+function saveOtcKey() {
+  const k = $('otcKey').value.trim();
+  if (!k) { $('otcStatus').textContent = 'key বসাও আগে।'; return; }
+  otcKey = k;
+  localStorage.setItem('tradepulse_otc_key', k);
+  $('otcStatus').textContent = 'চেক করা হচ্ছে…';
+  $('otcKey').value = '';
+  fetchOtc(true);
+}
+function clearOtcKey() {
+  otcKey = '';
+  localStorage.removeItem('tradepulse_otc_key');
+  otcCandles = {}; otcPrices = {};
+  $('otcStatus').textContent = 'key মোছা হয়েছে।';
+  renderOtcGrid(); renderPairs();
+  if (activeOtc >= 0) selectPair(0);
+}
+function renderOtcGrid() {
+  if (!otcKey) {
+    $('otcGrid').innerHTML = '<div style="font-size:13px;color:#9fb8a8">OTC ডেটা দেখতে উপরে key বসাও।</div>';
+    return;
+  }
+  $('otcGrid').innerHTML = OTC_PAIRS.map((o, i) => {
+    const cs = otcCandles[o.otc] || [];
+    let sig = '—';
+    if (cs.length >= 30) {
+      const a = analyze(cs.map(x => x.c));
+      if (a) sig = a.up ? '▲ BUY ' + a.conf + '%' : '▼ SELL ' + a.conf + '%';
+    }
+    return `<div class="otc-card ${i === activeOtc ? 'active' : ''}" onclick="selectOtc(${i})">
+      <div class="sym">${o.label}</div>
+      <div class="prc">${fmt(o.dec, otcPrices[o.otc])}</div>
+      <div class="sig ${sig.includes('BUY') ? 'up' : sig.includes('SELL') ? 'down' : ''}">${sig}</div>
+    </div>`;
+  }).join('');
+}
+async function fetchOtc(validate) {
+  if (!otcKey) return;
+  let ok = false;
+  for (const o of OTC_PAIRS) {
+    try {
+      const r = await fetch('https://otcharts.com/v1/candles?venue=quotex&symbol=' + o.otc + '&tf=' + OTC_TF[tf] + '&limit=100', {
+        headers: { 'Authorization': 'Bearer ' + otcKey }
+      });
+      if (!r.ok) { if (validate) $('otcStatus').textContent = 'key ঠিক না (HTTP ' + r.status + ') — otcharts.com থেকে নতুন key নাও।'; continue; }
+      const d = await r.json();
+      if (d.candles && d.candles.length) {
+        otcCandles[o.otc] = d.candles.map(c => ({ o: c.open, h: c.high, l: c.low, c: c.close, t: c.time * 1000 }));
+        otcPrices[o.otc] = d.candles[d.candles.length - 1].close;
+        ok = true;
+      }
+    } catch (e) { /* offline or bad key */ }
+  }
+  if (validate) $('otcStatus').textContent = ok ? '✅ key ঠিক আছে — OTC লাইভ ডেটা চালু!' : '❌ key দিয়ে ডেটা আসেনি — key/ইন্টারনেট চেক করো।';
+  renderOtcGrid(); renderPairs();
+  if (activeOtc >= 0) {
+    const o = OTC_PAIRS[activeOtc];
+    candles = otcCandles[o.otc] || [];
+    if (candles.length) { drawChart(); updateSignal(candles, 'OTCharts OTC লাইভ ক্যান্ডেল (নিজের ইঞ্জিন)'); }
+    updateHeader();
+  }
+}
+
+// ---- Timeframe buttons ----
+document.querySelectorAll('#tfBtns span').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('#tfBtns span').forEach(x => x.classList.remove('on'));
+    el.classList.add('on');
+    tf = el.dataset.tf;
+    loadTV(); refreshEngine();
+  });
+});
+
+// ---- Init ----
+if (otcKey) $('otcKey').placeholder = 'key সেভ করা আছে ✓ (বদলাতে নতুন key বসাও)';
+renderPairs(); renderOtcGrid(); updateHeader(); tickClock(); loadTV(); refreshEngine();
+fetchFx(); fetchGold(); fetchCryptoPrices(); fetchOtc();
+setInterval(tickClock, 1000);
+setInterval(fetchFx, 30000);
+setInterval(fetchGold, 30000);
+setInterval(fetchCryptoPrices, 5000);
+setInterval(refreshEngine, 30000);
+setInterval(fetchOtc, 60000);
+</script>
+</body>
+</html>
