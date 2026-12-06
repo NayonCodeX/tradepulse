@@ -1,8 +1,27 @@
-# 📈 TradePulse — Live Market Analyzer (Ultra Advanced)
+<div align="center">
 
-> **Quotex বাইনারি অপশন অ্যানালাইজার।** লাইভ চার্ট নিজে পড়ে, ইন্ডিকেটর হিসাব করে, নিজে নিজে **CALL / PUT সিগন্যাল** দেয় — সব সময় ঢাকা সময় (UTC+6) অনুযায়ী।
+# 📈 TradePulse
 
-🌐 **Live site:** https://tradepulse-nayoncodex.vercel.app/
+### Quotex বাইনারি অপশন অ্যানালাইজার — লাইভ চার্ট নিজে পড়ে, ইন্ডিকেটর হিসাব করে, নিজে নিজে **CALL / PUT সিগন্যাল** দেয়। সব সময় ঢাকা সময় (UTC+6)।
+
+[![Live Site](https://img.shields.io/badge/🌐_Live_Site-tradePulse--nayoncodex.vercel.app-00e68a?style=for-the-badge)](https://tradepulse-nayoncodex.vercel.app/)
+[![GitHub](https://img.shields.io/badge/GitHub-NayonCodeX-181717?style=for-the-badge&logo=github)](https://github.com/NayonCodeX/tradepulse)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![PWA](https://img.shields.io/badge/PWA-Installable-00c8ff?style=for-the-badge)](https://tradepulse-nayoncodex.vercel.app/)
+
+**[🌐 লাইভ সাইট খুলো](https://tradepulse-nayoncodex.vercel.app/)** &nbsp;·&nbsp; **[⬇️ Download (ZIP)](https://github.com/NayonCodeX/tradepulse/archive/refs/heads/main.zip)**
+
+</div>
+
+---
+
+## 📥 Download
+
+**Everyone can download it — completely free:**
+
+- **ZIP:** [⬇️ Download TradePulse (ZIP)](https://github.com/NayonCodeX/tradepulse/archive/refs/heads/main.zip)
+- Just open `index.html` in a browser — no install, no server needed.
+- **📱 ফোনে ইনস্টল:** সাইট খুলে Chrome মেনু → **Add to Home screen** (PWA — অফলাইনেও খুলবে, লাইভ ডেটা এলে আপডেট হবে)।
 
 ---
 
@@ -39,18 +58,11 @@
 - TradingView ইকোনমিক ক্যালেন্ডার (ঢাকা সময়) + **নিউজ ইমপ্যাক্ট আভাস** — HIGH-impact ইভেন্টের forecast vs previous দেখে কোন পেয়ার কোন দিকে যেতে পারে (আভাস মাত্র, নিশ্চয়তা না; নিউজের সময় সতর্কতা সহ)
 
 ### 🕐 সময় — সব ঢাকা সময়
-- লাইভ ঘড়ি, সেশন (সিডনি/টোকিও/লন্ডন/নিউইয়র্ক) খোলা-বন্ধ, ফরেক্স বন্ধের দিন (শনি-রবি)
+- লাইভ ঘড়ি, সেশন (সিডনি/টোকিও/লন্ডন/নিউইয়র্ক) খোলা-বন্ধ, ফরেক্স বন্ধের দিন (শনি-রবি)। Quotex OTC পেয়ার শনি-রবিতেও চলে — সাইটের স্ট্যাটাস বারে সেটা লেখা থাকে।
 
 ### 🔑 Quotex OTC ডেটা
 - OTCharts key বসালে EURUSD_otc, GBPUSD_otc, USDJPY_otc, XAUUSD_otc-এর লাইভ প্রাইস + সিগন্যাল
 - key শুধু তোমার নিজের ডিভাইসে থাকে (localStorage)
-
-## 📥 Download
-
-**Everyone can download it — completely free:**
-
-- **ZIP:** [https://github.com/NayonCodeX/tradepulse/archive/refs/heads/main.zip](https://github.com/NayonCodeX/tradepulse/archive/refs/heads/main.zip)
-- Just open `index.html` in a browser — no install, no server needed.
 
 ## 🔑 Quotex OTC ডেটা কীভাবে চালু করবে
 
@@ -79,6 +91,8 @@ key শুধু তোমার নিজের ডিভাইসে থাক
 - হিস্ট্রির উইন রেট আর ব্যাকটেস্ট শুধু **অতীতের** হিসাব — ভবিষ্যতের গ্যারান্টি না।
 - এই টুল শুধু অ্যানালাইসিস দেখায় — ট্রেড করে না, Quotex-এ অর্ডার দেয় না।
 - বাইনারি অপশনে পুরো টাকা হারানোর ঝুঁকি থাকে। ট্রেডের সিদ্ধান্ত তোমার নিজের। এটা financial advice না।
+
+---
 
 ## 🙏 Credit
 

@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TradePulse — Live Market Analyzer</title>
+<meta name="theme-color" content="#00e68a">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.json">
 <style>
   :root {
     --bg: #070b09; --card: #0c1410; --card2: #0e1a13; --border: #1c3527; --border2: #26482f;
@@ -416,7 +419,7 @@ function tickClock() {
   const { wd, hr } = dhakaParts();
   const closed = (wd === 'Sat') || (wd === 'Sun' && hr < 4) || (wd === 'Mon' && hr < 4);
   const st = $('mktStatus');
-  if (closed) { st.textContent = '● FOREX বন্ধ (শনি-রবি)'; st.className = 'market-status closed'; }
+  if (closed) { st.textContent = '● FOREX বন্ধ · Quotex OTC ২৪/৭ খোলা'; st.className = 'market-status closed'; }
   else { st.textContent = '● FOREX খোলা'; st.className = 'market-status open'; }
   const S = [
     { n: 'সিডনি', open: hr >= 3 && hr < 12, h: 'ভোর ৩টা – দুপুর ১২টা' },
@@ -1477,6 +1480,9 @@ setInterval(computeConfluence, 60000);
 setInterval(fetchOtc, 60000);
 setInterval(resolveOutcomes, 30000);
 setInterval(fetchNewsImpact, 30 * 60 * 1000);
+
+/* PWA: service worker (only on http/https — not file:// previews) */
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
 </script>
 </body>
 </html>
