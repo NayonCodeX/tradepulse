@@ -58,8 +58,10 @@ function tickClock() {
   $('dateline').textContent = new Intl.DateTimeFormat('bn-BD', { timeZone: 'Asia/Dhaka', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
   const { wd, hr } = dhakaParts();
   const st = $('mktStatus');
-  st.textContent = '● Quotex OTC ২৪/৭ খোলা';
-  st.className = 'market-status open';
+  const sched = marketScheduleStatus(dhakaWeekdayMinutes());
+  st.textContent = sched.realOpen ? '● Real Market খোলা' : '● এখন OTC';
+  st.className = 'market-status ' + (sched.realOpen ? 'open' : 'closed');
+  renderMarketSchedule(sched);
   const S = [
     { n: 'সিডনি', open: hr >= 3 && hr < 12, h: 'ভোর ৩টা – দুপুর ১২টা' },
     { n: 'টোকিও', open: hr >= 6 && hr < 15, h: 'সকাল ৬টা – বিকাল ৩টা' },
@@ -809,6 +811,62 @@ async function refreshExpiryPanel() {
     delta = orderFlowDeltaBias(PAIRS[active].bin);
   }
   renderExpiryPanel(label, expCache.c1, expCache.c5, delta, null);
+}
+
+/* ================= Real market vs OTC schedule =================
+   Forex real market (Dhaka time, approximate): Monday ~03:00 to
+   Saturday ~03:00. Outside that (weekend) Quotex forex is OTC only.
+   Broker/DST can shift these by ~1 hour — the pair name in Quotex
+   (with or without "OTC") is the final confirmation. */
+// MARKET_SCHEDULE_PURE_START
+function marketScheduleStatus(wm) {
+  // wm = minutes since Sunday 00:00 Dhaka time (0 .. 10079)
+  const OPEN = 1 * 1440 + 180;   // Monday 03:00
+  const CLOSE = 6 * 1440 + 180;  // Saturday 03:00
+  if (wm >= OPEN && wm < CLOSE) {
+    return { realOpen: true, minutesToSwitch: CLOSE - wm, nextIsReal: false };
+  }
+  const toOpen = wm < OPEN ? (OPEN - wm) : (7 * 1440 - wm + OPEN);
+  return { realOpen: false, minutesToSwitch: toOpen, nextIsReal: true };
+}
+function formatSwitchCountdown(minutes) {
+  const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const d = Math.floor(minutes / 1440);
+  const h = Math.floor((minutes % 1440) / 60);
+  const m = minutes % 60;
+  const parts = [];
+  if (d > 0) parts.push(bn(d) + ' দিন');
+  if (h > 0) parts.push(bn(h) + ' ঘণ্টা');
+  if (m > 0 || !parts.length) parts.push(bn(m) + ' মিনিট');
+  return parts.join(' ');
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Object.assign(module.exports || {}, { marketScheduleStatus, formatSwitchCountdown });
+}
+// MARKET_SCHEDULE_PURE_END
+
+function dhakaWeekdayMinutes() {
+  const p = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false
+  }).formatToParts(new Date());
+  const wd = p.find(x => x.type === 'weekday').value;
+  const hr = (+p.find(x => x.type === 'hour').value) % 24;
+  const min = +p.find(x => x.type === 'minute').value;
+  const dayIdx = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[wd] || 0;
+  return dayIdx * 1440 + hr * 60 + min;
+}
+let lastSchedKey = '';
+function renderMarketSchedule(sched) {
+  const badge = $('mktBadge'), cd = $('mktCountdown');
+  if (!badge || !cd) return;
+  const key = (sched.realOpen ? 'R' : 'O') + sched.minutesToSwitch;
+  if (key === lastSchedKey) return; // tickClock runs every second; update per minute
+  lastSchedKey = key;
+  badge.textContent = sched.realOpen ? '🟢 Real Market খোলা' : '🟠 এখন OTC';
+  badge.className = 'mkt-badge ' + (sched.realOpen ? 'real' : 'otc');
+  cd.textContent = sched.realOpen
+    ? 'OTC শুরু হতে বাকি: ~' + formatSwitchCountdown(sched.minutesToSwitch) + ' (শনিবার ভোর ~৩টা, ঢাকা)'
+    : 'Real market খুলতে বাকি: ~' + formatSwitchCountdown(sched.minutesToSwitch) + ' (সোমবার ভোর ~৩টা, ঢাকা)';
 }
 
 /* ================= Signal display ================= */

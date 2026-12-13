@@ -148,6 +148,34 @@
   .hero-warn.show { display: block; }
   .hero-note { margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.65; }
 
+  /* ---------- Real market vs OTC schedule panel ---------- */
+  .mkt-wrap { max-width: 1460px; margin: 0 auto; padding: 14px 26px 0; }
+  .mkt-card {
+    position: relative; overflow: hidden;
+    background: linear-gradient(165deg, #182540, var(--card) 55%);
+    border: 1px solid var(--border2); border-radius: 24px; padding: 18px 22px;
+    box-shadow: var(--shadow);
+  }
+  .mkt-card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--green), var(--gold));
+    opacity: .85;
+  }
+  .mkt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .mkt-title { font-size: 20px; font-weight: 900; letter-spacing: .3px; color: #fff; }
+  .mkt-badge { font-size: 15px; font-weight: 900; padding: 7px 16px; border-radius: 999px; }
+  .mkt-badge.real { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,214,143,.55); }
+  .mkt-badge.otc { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255,176,32,.55); }
+  .mkt-countdown { font-size: 14.5px; font-weight: 800; color: #d7e0f2; font-variant-numeric: tabular-nums; }
+  .mkt-facts { display: grid; gap: 7px; margin-top: 13px; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+  .mkt-facts b { color: var(--text); }
+  .mkt-note { margin-top: 11px; font-size: 13px; color: var(--muted); line-height: 1.65; }
+  @media (max-width: 560px) {
+    .mkt-card { padding: 15px; border-radius: 20px; }
+    .mkt-title { font-size: 17px; }
+    .mkt-badge { font-size: 14px; }
+  }
+
   /* ---------- Expiry-direction verdict panel ---------- */
   .exp-wrap { max-width: 1460px; margin: 0 auto; padding: 14px 26px 4px; }
   .exp-card {
@@ -428,7 +456,7 @@
     .clock { margin-left: 0; }
     #tvChart { height: 340px; }
     .topbar { padding: 12px 16px; }
-    .layout, .sections, .foot, .hero, .exp-wrap, #alertBanner { padding-left: 16px; padding-right: 16px; }
+    .layout, .sections, .foot, .hero, .exp-wrap, .mkt-wrap, #alertBanner { padding-left: 16px; padding-right: 16px; }
     .hero-card { padding: 20px; border-radius: 20px; }
     .hero-big { font-size: 46px; }
     .hero-big.wait { font-size: 29px; }
@@ -503,6 +531,24 @@
     </div>
     <div class="hero-warn" id="heroNewsWarn"></div>
     <div class="hero-note" id="heroNote">ক্যান্ডেল শেষের ১৫ সেকেন্ড আগে আগাম সিগন্যাল আসবে — সাউন্ডসহ। স্কোর ৬৫-এর নিচে গেলে সিগন্যাল লুকানো থাকে।</div>
+  </div>
+</div>
+
+<!-- Real market vs OTC schedule (Dhaka time) -->
+<div class="mkt-wrap">
+  <div class="mkt-card">
+    <div class="mkt-head">
+      <div class="mkt-title">🕐 Real Market নাকি OTC?</div>
+      <span class="mkt-badge otc" id="mktBadge">হিসাব হচ্ছে…</span>
+      <span class="mkt-countdown" id="mktCountdown"></span>
+    </div>
+    <div class="mkt-facts">
+      <div>📈 <b>Forex real market:</b> সোমবার ভোর ~৩টা থেকে শনিবার ভোর ~৩টা পর্যন্ত খোলা (ঢাকা সময়) — এই সময় পেয়ারের দাম আসল মার্কেট থেকে আসে।</div>
+      <div>🟠 <b>শনিবার–রবিবার:</b> forex-এ শুধু OTC — দাম Quotex নিজে বানায়, আসল মার্কেট বন্ধ থাকে।</div>
+      <div>₿ <b>Crypto (BTC/ETH):</b> exchange ২৪/৭ খোলা, কিন্তু Quotex সপ্তাহান্তে অনেক সময় OTC দেখায় — পেয়ারের নামে "OTC" লেখা থাকলেই বুঝবে OTC; footprint শুধু real market-এ কাজে লাগে।</div>
+      <div>🔥 <b>সেরা volatility সময়:</b> London + New York overlap — ঢাকার সন্ধ্যা ~৭টা থেকে রাত ~১১টা, এই সময় দাম সবচেয়ে বেশি নড়ে।</div>
+    </div>
+    <div class="mkt-note">সময়গুলো আনুমানিক (~) — DST/broker অনুযায়ী ~১ ঘণ্টা এদিক-ওদিক হতে পারে। Quotex-এ পেয়ারের নাম দেখে নিশ্চিত হও: নামে "OTC" থাকলে OTC, না থাকলে real market।</div>
   </div>
 </div>
 
