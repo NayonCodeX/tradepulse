@@ -264,3 +264,23 @@ function renderOrderFlow() {
     }).join('');
   }
 }
+
+/* Delta bias for the expiry-verdict panel: sign of recent taker flow.
+   Returns null when the symbol is not loaded or data is stale/missing —
+   the verdict then simply ignores order flow instead of guessing. */
+function orderFlowDeltaBias(symbol) {
+  if (symbol !== ofSymbol) return null;
+  if (!ofTradesById.size || !ofLastOk || Date.now() - ofLastOk > 20000) return null;
+  const bucketed = orderFlowBucketTrades(Array.from(ofTradesById.values()), 60000);
+  const currentStart = Math.floor(Date.now() / 60000) * 60000;
+  const recent = bucketed.filter(c => c.start >= currentStart - 2 * 60000 && c.trades > 0);
+  if (!recent.length) return null;
+  let buy = 0, sell = 0;
+  recent.forEach(c => { buy += c.buyVol; sell += c.sellVol; });
+  const total = buy + sell;
+  if (total <= 0) return null;
+  const ratio = buy / total;
+  const sign = ratio > 0.55 ? 1 : ratio < 0.45 ? -1 : 0;
+  const strength = Math.min(1, Math.abs(ratio - 0.5) * 2.5);
+  return { sign, strength, buyRatio: ratio * 100 };
+}

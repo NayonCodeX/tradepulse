@@ -175,7 +175,7 @@ function selectPair(i) {
   $('customChartWrap').style.display = 'none';
   $('tvChart').style.display = '';
   $('tvTA').style.display = '';
-  renderPairs(); updateHeader(); loadTV(); refreshEngine(); computeConfluence(); renderPattern();
+  renderPairs(); updateHeader(); loadTV(); refreshEngine(); computeConfluence(); renderPattern(); refreshExpiryPanel();
 }
 function selectOtc(i) {
   activeOtc = i; active = -1; confCache = {};
@@ -187,7 +187,7 @@ function selectOtc(i) {
   candles = otcCandles[o.otc] || [];
   if (candles.length) { drawChart(); updateSignal(candles, 'otc'); renderPattern(); }
   else { setWaiting('OTC ক্যান্ডেল আসছে…'); fetchOtc(); }
-  computeConfluence();
+  computeConfluence(); refreshExpiryPanel();
 }
 function updateHeader() {
   const p = activeOtc >= 0 ? OTC_PAIRS[activeOtc] : PAIRS[active];
@@ -666,6 +666,151 @@ function newsProximity() {
   return best; // minutes until (positive) or since (negative) nearest HIGH event
 }
 
+/* ================= Expiry-direction verdicts =================
+   Plain per-expiry direction rows (1-5 min) for the selected pair.
+   Short expiries lean on 1m candles/momentum, long expiries lean on
+   5m trend + S/R. Weak or conflicting evidence = "অপেক্ষা" (wait) —
+   a direction is never forced. This is a bias gauge, not a guarantee. */
+// EXPIRY_VERDICT_PURE_START
+const EXPIRY_WEIGHTS = { 1: [0.9, 0.1], 2: [0.7, 0.3], 3: [0.5, 0.5], 4: [0.3, 0.7], 5: [0.1, 0.9] };
+function expiryVerdicts(input) {
+  const rows = [];
+  const newsBlocked = input.newsMin != null && Math.abs(input.newsMin) <= 5;
+  for (const exp of [1, 2, 3, 4, 5]) {
+    if (!input.hasData || (!input.h1 && !input.h5)) {
+      rows.push({ expiry: exp, verdict: 'WAIT', strength: 0, reason: 'ক্যান্ডেল ডেটা নেই — এই পেয়ারে রায় দেওয়া যাচ্ছে না' });
+      continue;
+    }
+    if (newsBlocked) {
+      rows.push({ expiry: exp, verdict: 'WAIT', strength: 0, reason: '⚠️ HIGH নিউজ কাছাকাছি — এই সময় অপেক্ষা করো' });
+      continue;
+    }
+    const w = EXPIRY_WEIGHTS[exp], w1 = w[0], w5 = w[1];
+    const dom = w1 >= w5 ? input.h1 : input.h5;          // dominant horizon
+    const other = w1 >= w5 ? input.h5 : input.h1;
+    const domName = w1 >= w5 ? '১মি' : '৫মি';
+    const otherName = w1 >= w5 ? '৫মি' : '১মি';
+    if (dom && dom.breakoutBlock) {
+      rows.push({ expiry: exp, verdict: 'WAIT', strength: Math.round(dom.quality * 0.6), reason: 'breakout confirm হয়নি — অপেক্ষা' });
+      continue;
+    }
+    if (dom && dom.choppy) {
+      rows.push({ expiry: exp, verdict: 'WAIT', strength: Math.round(dom.quality * 0.6), reason: 'মার্কেট choppy (' + domName + ') — ট্রেন্ড পরিষ্কার না' });
+      continue;
+    }
+    const b1 = input.h1 ? (input.h1.dir === 'CALL' ? 1 : -1) * input.h1.quality : 0;
+    const b5 = input.h5 ? (input.h5.dir === 'CALL' ? 1 : -1) * input.h5.quality : 0;
+    const wSum = (input.h1 ? w1 : 0) + (input.h5 ? w5 : 0);
+    let bias = wSum ? (w1 * b1 + w5 * b5) / wSum : 0;
+    let deltaNote = '';
+    if (input.delta && input.delta.sign !== 0) {
+      bias += input.delta.sign * 8 * (input.delta.strength || 0.5) * (0.4 + 0.6 * w1);
+      deltaNote = input.delta.sign > 0 ? 'delta সবুজ' : 'delta লাল';
+    }
+    bias = Math.max(-100, Math.min(100, bias));
+    const strength = Math.round(Math.abs(bias));
+    let verdict = 'WAIT';
+    if (bias >= 60) verdict = 'UP';
+    else if (bias <= -60) verdict = 'DOWN';
+    const facts = [];
+    if (dom) facts.push(domName + ' trend ' + (dom.trendUp ? 'উপরে' : 'নিচে'));
+    if (other && dom && other.dir !== dom.dir) facts.push(otherName + ' উল্টো দিকে');
+    if (dom && dom.sweepDir) facts.push('liquidity sweep ' + (dom.sweepDir === 'CALL' ? 'CALL-এর পক্ষে' : 'PUT-এর পক্ষে'));
+    else if (dom && dom.patDir && dom.patDir !== 'NEUTRAL') facts.push('প্যাটার্ন ' + (dom.patName || ''));
+    if (deltaNote) facts.push(deltaNote);
+    if (verdict === 'WAIT') facts.push('জোর কম — অপেক্ষা');
+    rows.push({ expiry: exp, verdict, strength, reason: facts.slice(0, 3).join(', ') });
+  }
+  return rows;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Object.assign(module.exports || {}, { expiryVerdicts, EXPIRY_WEIGHTS });
+}
+// EXPIRY_VERDICT_PURE_END
+
+function expiryHorizon(cs) {
+  if (!cs || cs.length < 30) return null;
+  const a = analyze(cs.map(x => x.c));
+  if (!a) return null;
+  const dir = a.up ? 'CALL' : 'PUT';
+  const pat = detectPattern(cs), sr = supportResistance(cs), ad = adx(cs), div = detectDivergence(cs);
+  const proxy = analyzeProxyFilters(cs, dir);
+  const regime = classifyRegime(cs, a);
+  // newsMin handled at verdict level (all rows wait) — not double-counted here
+  const q = computeQuality(cs, dir, a, { pat, sr, ad, div, tfAgree: null, newsMin: null, proxy }).q;
+  return {
+    dir, quality: q, choppy: regime.choppy, breakoutBlock: proxy.breakoutBlock,
+    sweepDir: proxy.sweep ? proxy.sweep.dir : null,
+    patDir: pat ? pat.dir : null, patName: pat ? pat.name : null,
+    trendUp: a.up, rsi: a.r
+  };
+}
+let expCache = { label: '', at: 0, c1: null, c5: null };
+let expLoading = false;
+function renderExpiryPanel(label, c1, c5, delta, mode) {
+  const rowsEl = $('expRows');
+  if (!rowsEl) return;
+  const ep = $('expPair'); if (ep) ep.textContent = label;
+  const h1 = expiryHorizon(c1), h5 = expiryHorizon(c5);
+  const rows = expiryVerdicts({ hasData: !!(h1 || h5), h1, h5, newsMin: newsProximity(), delta });
+  const bn = ['১', '২', '৩', '৪', '৫'];
+  rowsEl.innerHTML = rows.map(r => {
+    const cls = r.verdict === 'UP' ? 'up' : r.verdict === 'DOWN' ? 'down' : 'wait';
+    const txt = r.verdict === 'UP' ? 'UP ⬆️ CALL' : r.verdict === 'DOWN' ? 'DOWN ⬇️ PUT' : 'অপেক্ষা ⏸';
+    const dots = r.strength >= 80 ? '●●●' : r.strength >= 65 ? '●●○' : '●○○';
+    return `<div class="exp-row ${cls}"><span class="exp-min">${bn[r.expiry - 1]} মিনিট</span>` +
+      `<span class="exp-verdict">${txt}</span>` +
+      `<span class="exp-dots" title="জোর">${dots} ${r.strength}%</span>` +
+      `<span class="exp-reason">${r.reason}</span></div>`;
+  }).join('');
+  const note = $('expNote');
+  if (note) {
+    let extra = '';
+    if (mode === 'tv') extra = ' এই পেয়ারে ক্যান্ডেল ডেটা নেই — BTC/ETH বা OTC key থাকলে এখানে রায় আসবে।';
+    else if (mode === 'nokey') extra = ' OTC key বসালে আসল OTC ক্যান্ডেল থেকে রায় আসবে।';
+    else if (delta) extra = ' BTC/ETH-তে Binance delta-ও হিসাবে ধরা হয়েছে।';
+    note.textContent = 'এটা দিকের ধারণা, গ্যারান্টি না — quality কম হলে অপেক্ষা করো।' + extra;
+  }
+  const upd = $('expUpd');
+  if (upd) upd.textContent = 'শেষ আপডেট: ' + dhakaTime() + ' (ঢাকা)';
+}
+async function refreshExpiryPanel() {
+  const isOtc = activeOtc >= 0;
+  const label = isOtc ? OTC_PAIRS[activeOtc].label : PAIRS[active].sym;
+  const isEngine = isOtc || PAIRS[active].engine === 'binance';
+  if (!isEngine) { renderExpiryPanel(label, null, null, null, 'tv'); return; }
+  if (isOtc && !otcKey) { renderExpiryPanel(label, null, null, null, 'nokey'); return; }
+  if (!isOtc && PAIRS[active].engine === 'binance' &&
+      typeof selectOrderFlowSymbol === 'function' && ofSymbol !== PAIRS[active].bin) {
+    selectOrderFlowSymbol(PAIRS[active].bin); // keep order-flow panel on the selected coin
+  }
+  const now = Date.now();
+  if ((expCache.label !== label || now - expCache.at > 25000) && !expLoading) {
+    if (expCache.label !== label) renderExpiryPanel(label, null, null, null, null); // honest placeholder, no stale rows
+    expLoading = true;
+    let c1 = null, c5 = null;
+    try {
+      if (isOtc) {
+        c1 = await fetchOtcCandlesFor(OTC_PAIRS[activeOtc].otc, '1');
+        c5 = await fetchOtcCandlesFor(OTC_PAIRS[activeOtc].otc, '5');
+      } else {
+        c1 = await fetchCandlesFor(PAIRS[active], '1');
+        c5 = await fetchCandlesFor(PAIRS[active], '5');
+      }
+    } catch (e) { /* honest no-data rows below */ }
+    expLoading = false;
+    const curLabel = activeOtc >= 0 ? OTC_PAIRS[activeOtc].label : PAIRS[active].sym;
+    if (curLabel !== label) return; // pair changed while fetching
+    expCache = { label, at: Date.now(), c1, c5 };
+  }
+  if (expCache.label !== label) return;
+  let delta = null;
+  if (!isOtc && PAIRS[active].engine === 'binance' && typeof orderFlowDeltaBias === 'function') {
+    delta = orderFlowDeltaBias(PAIRS[active].bin);
+  }
+  renderExpiryPanel(label, expCache.c1, expCache.c5, delta, null);
+}
+
 /* ================= Signal display ================= */
 function setWaiting(note) {
   const box = $('signalBox');
@@ -869,6 +1014,7 @@ async function refreshEngine() {
   } else {
     showTvSignalNote();
   }
+  refreshExpiryPanel();
 }
 function drawChartIfOtcHidden() { /* TV pairs use the TradingView chart; nothing to draw */ }
 
@@ -1545,6 +1691,7 @@ async function fetchOtc(validate) {
     candles = otcCandles[o.otc] || [];
     if (candles.length) { drawChart(); updateSignal(candles, 'OTCharts OTC লাইভ ক্যান্ডেল (নিজের ইঞ্জিন)'); renderPattern(); }
     updateHeader();
+    refreshExpiryPanel();
   }
 }
 
@@ -1568,7 +1715,7 @@ const _mm = lsGet('tradepulse_mm', null);
 if (_mm) { if ($('mmBalance')) $('mmBalance').value = _mm.bal; if ($('mmRisk')) $('mmRisk').value = _mm.risk; }
 renderPairs(); renderOtcGrid(); updateHeader(); tickClock(); loadTV(); loadCalendar();
 refreshEngine(); computeConfluence(); renderPattern(); renderHistory(); renderJournal(); fillJournalPairs(); renderHeatmap(); renderRanking(false);
-fetchFx(); fetchGold(); fetchCryptoPrices(); fetchOtc(); fetchNewsImpact(); fetchOrderFlow(true);
+fetchFx(); fetchGold(); fetchCryptoPrices(); fetchOtc(); fetchNewsImpact(); fetchOrderFlow(true); refreshExpiryPanel();
 setInterval(tickClock, 1000);
 setInterval(tickEarly, 1000);
 setInterval(fetchFx, 30000);
@@ -1576,6 +1723,7 @@ setInterval(fetchGold, 30000);
 setInterval(fetchCryptoPrices, 5000);
 setInterval(fetchOrderFlow, 5000);
 setInterval(refreshEngine, 30000);
+setInterval(refreshExpiryPanel, 30000);
 setInterval(computeConfluence, 60000);
 setInterval(fetchOtc, 60000);
 setInterval(renderRanking, 60000);
