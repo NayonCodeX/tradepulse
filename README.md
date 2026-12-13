@@ -48,6 +48,9 @@
 - **ভোলাটিলিটি মিটার** — Low / Normal / High + choppy মার্কেটের সতর্কতা
 - **ক্যান্ডেলস্টিক প্যাটার্ন** — Engulfing, Hammer, Shooting Star, Doji, Morning/Evening Star… — প্যাটার্ন সিগন্যালের স্কোরে যোগ হয়
 - **🌊 ক্রিপ্টো অর্ডার ফ্লো (আসল অর্ডার ফ্লো)** — Binance spot-এর public aggTrades থেকে BTC/ETH-এর প্রতি মিনিটের buy/sell volume, delta, cumulative delta, buy ratio আর footprint bars; দাম নতুন high/low করলেও delta উল্টো দিকে থাকলে divergence সতর্কতা। এটা Binance spot-এর আসল চাপের গেজ, Quotex-এর নিজের অর্ডার/প্রাইস না — Quotex OTC-তে এমন ডেটা নেই, তাই ফলাফলের নিশ্চয়তা দেয় না
+- **🚧 Breakout confirmation ফিল্টার** — auto support/resistance ভাঙলেই সিগন্যাল না; পরের ক্যান্ডেল লেভেলের বাইরে close/hold করলে তবেই confirm। Confirm না হলে সিগন্যাল আটকে কারণ দেখায় — ফেক breakout-এ তাড়াহুড়ো কমে
+- **💧 Liquidity sweep ধরা** — wick দিয়ে swing high/low ছাড়িয়ে দাম আবার ভিতরে close করলে stop-hunt ধরে উল্টো দিকের reversal-কে স্কোরে সুবিধা দেয়, hero-তে fact row দেখায়
+- **🪶 Wick/body rejection ratio** — শেষ ক্যান্ডেলগুলোর উপরের/নিচের wick বনাম body মেপে rejection সিগন্যালের পক্ষে হলে স্কোর বাড়ে, বিপক্ষে হলে কমে; hero-তে ratio দেখায়
 
 ### 🔎 রিসার্চ টুলস
 - **🏆 সেরা পেয়ার র‍্যাঙ্কিং** — OTC পেয়ারগুলো কোয়ালিটি স্কোর দিয়ে সাজানো, প্রতি মিনিটে অটো আপডেট; ট্যাপ করলে পেয়ার খুলবে

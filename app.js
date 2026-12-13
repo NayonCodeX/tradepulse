@@ -357,6 +357,135 @@ function supportResistance(cs) {
   if (below.length) sup = Math.max(...below);
   return { sup, res };
 }
+/* ---------- Advanced proxy filters (forex/OTC: no true footprint data) ---------- */
+// PROXY_FILTERS_PURE_START
+function proxySwingLevels(cs) {
+  const rows = Array.isArray(cs) ? cs.slice(-60) : [];
+  const highs = [], lows = [];
+  for (let i = 2; i < rows.length - 2; i++) {
+    if (rows[i].h >= rows[i - 1].h && rows[i].h >= rows[i - 2].h &&
+        rows[i].h >= rows[i + 1].h && rows[i].h >= rows[i + 2].h) highs.push(rows[i].h);
+    if (rows[i].l <= rows[i - 1].l && rows[i].l <= rows[i - 2].l &&
+        rows[i].l <= rows[i + 1].l && rows[i].l <= rows[i + 2].l) lows.push(rows[i].l);
+  }
+  return { highs, lows };
+}
+function proxyNearestLevel(cs, reference, side) {
+  const levels = proxySwingLevels(cs);
+  if (side === 'resistance') {
+    const above = levels.highs.filter(v => v > reference);
+    if (above.length) return Math.min.apply(null, above);
+    const recentHigh = Math.max.apply(null, cs.slice(-40).map(c => c.h));
+    return recentHigh > reference ? recentHigh : null;
+  }
+  const below = levels.lows.filter(v => v < reference);
+  if (below.length) return Math.max.apply(null, below);
+  const recentLow = Math.min.apply(null, cs.slice(-40).map(c => c.l));
+  return recentLow < reference ? recentLow : null;
+}
+function proxyTolerance(cs) {
+  const rows = cs.slice(-20);
+  if (!rows.length) return 0;
+  const avgRange = rows.reduce((sum, c) => sum + Math.max(0, c.h - c.l), 0) / rows.length;
+  return avgRange * 0.05;
+}
+function detectBreakoutState(cs) {
+  if (!Array.isArray(cs) || cs.length < 12) return { state: 'none', dir: null, level: null };
+  const latest = cs[cs.length - 1], prev = cs[cs.length - 2];
+  const tol = proxyTolerance(cs);
+
+  // Latest candle itself just closed beyond the prior auto S/R level:
+  // never signal on this candle; the next candle must confirm/hold it.
+  const beforeLatest = cs.slice(0, -1);
+  const resNow = proxyNearestLevel(beforeLatest, prev.c, 'resistance');
+  const supNow = proxyNearestLevel(beforeLatest, prev.c, 'support');
+  if (resNow != null && prev.c <= resNow + tol && latest.c > resNow + tol) {
+    return { state: 'unconfirmed', dir: 'CALL', level: resNow, age: 0 };
+  }
+  if (supNow != null && prev.c >= supNow - tol && latest.c < supNow - tol) {
+    return { state: 'unconfirmed', dir: 'PUT', level: supNow, age: 0 };
+  }
+
+  // Previous candle broke the level; latest candle confirms or fails it.
+  const beforePrev = cs.slice(0, -2);
+  const ref = cs[cs.length - 3].c;
+  const resPrev = proxyNearestLevel(beforePrev, ref, 'resistance');
+  const supPrev = proxyNearestLevel(beforePrev, ref, 'support');
+  if (resPrev != null && ref <= resPrev + tol && prev.c > resPrev + tol) {
+    return latest.c > resPrev
+      ? { state: 'confirmed', dir: 'CALL', level: resPrev, age: 1 }
+      : { state: 'failed', dir: 'CALL', level: resPrev, age: 1 };
+  }
+  if (supPrev != null && ref >= supPrev - tol && prev.c < supPrev - tol) {
+    return latest.c < supPrev
+      ? { state: 'confirmed', dir: 'PUT', level: supPrev, age: 1 }
+      : { state: 'failed', dir: 'PUT', level: supPrev, age: 1 };
+  }
+  return { state: 'none', dir: null, level: null };
+}
+function detectLiquiditySweep(cs) {
+  if (!Array.isArray(cs) || cs.length < 12) return null;
+  const tol = proxyTolerance(cs);
+  // Check the forming/latest candle first, then the just-closed one.
+  for (const age of [0, 1]) {
+    const idx = cs.length - 1 - age;
+    const c = cs[idx];
+    const prior = cs.slice(0, idx);
+    const range = Math.max(c.h - c.l, 1e-12);
+    const upperWick = c.h - Math.max(c.o, c.c);
+    const lowerWick = Math.min(c.o, c.c) - c.l;
+
+    const resistance = proxyNearestLevel(prior, c.o, 'resistance');
+    if (resistance != null && c.h > resistance + tol && c.c < resistance &&
+        upperWick / range >= 0.35) {
+      return { type: 'high', dir: 'PUT', level: resistance, age };
+    }
+    const support = proxyNearestLevel(prior, c.o, 'support');
+    if (support != null && c.l < support - tol && c.c > support &&
+        lowerWick / range >= 0.35) {
+      return { type: 'low', dir: 'CALL', level: support, age };
+    }
+  }
+  return null;
+}
+function wickBodyRejection(cs, dir) {
+  const rows = Array.isArray(cs) ? cs.slice(-5) : [];
+  if (!rows.length) return { upperRatio: 0, lowerRatio: 0, supportRatio: 0, againstRatio: 0, adjustment: 0 };
+  let upper = 0, lower = 0, weight = 0;
+  rows.forEach((c, i) => {
+    const range = Math.max(c.h - c.l, 1e-12);
+    const body = Math.max(Math.abs(c.c - c.o), range * 0.05);
+    const w = i + 1; // recent candles count more
+    upper += ((c.h - Math.max(c.o, c.c)) / body) * w;
+    lower += ((Math.min(c.o, c.c) - c.l) / body) * w;
+    weight += w;
+  });
+  const upperRatio = upper / weight;
+  const lowerRatio = lower / weight;
+  const supportRatio = dir === 'CALL' ? lowerRatio : upperRatio;
+  const againstRatio = dir === 'CALL' ? upperRatio : lowerRatio;
+  let adjustment = 0;
+  if (supportRatio >= 1.5 && supportRatio > againstRatio * 1.25) adjustment += 6;
+  else if (supportRatio >= 1 && supportRatio > againstRatio) adjustment += 3;
+  if (againstRatio >= 1.5 && againstRatio > supportRatio * 1.25) adjustment -= 8;
+  else if (againstRatio >= 1 && againstRatio > supportRatio) adjustment -= 4;
+  return { upperRatio, lowerRatio, supportRatio, againstRatio, adjustment };
+}
+function analyzeProxyFilters(cs, dir) {
+  const breakout = detectBreakoutState(cs);
+  const sweep = detectLiquiditySweep(cs);
+  const wick = wickBodyRejection(cs, dir);
+  const breakoutBlock = breakout.state === 'unconfirmed' ||
+    (breakout.state === 'failed' && breakout.dir === dir);
+  return { breakout, sweep, wick, breakoutBlock };
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Object.assign(module.exports || {}, {
+    detectBreakoutState, detectLiquiditySweep, wickBodyRejection, analyzeProxyFilters
+  });
+}
+// PROXY_FILTERS_PURE_END
+
 function analyze(closes) {
   if (closes.length < 30) return null;
   const r = rsi(closes);
@@ -490,6 +619,25 @@ function computeQuality(cs, dir, a, extra) {
     q += adj;
     reasons.push('টাইমফ্রেম একমত: ' + Math.round(extra.tfAgree * 100) + '% (' + (adj >= 0 ? '+' : '') + adj + ')');
   }
+  if (extra.proxy) {
+    const p = extra.proxy;
+    if (p.breakout && p.breakout.state === 'confirmed') {
+      if (p.breakout.dir === dir) { q += 6; reasons.push('Breakout confirm হয়েছে — লেভেল ধরে রেখেছে (+৬)'); }
+      else { q -= 10; reasons.push('Confirmed breakout সিগন্যালের বিপক্ষে (−১০)'); }
+    } else if (p.breakout && p.breakout.state === 'failed' && p.breakout.dir !== dir) {
+      q += 4; reasons.push('উল্টো দিকের breakout fail করেছে — reversal-এর পক্ষে (+৪)');
+    }
+    if (p.sweep) {
+      if (p.sweep.dir === dir) { q += 8; reasons.push('Liquidity sweep-এর পর reversal সিগন্যালের পক্ষে (+৮)'); }
+      else { q -= 10; reasons.push('Liquidity sweep সিগন্যালের বিপক্ষে reversal দেখাচ্ছে (−১০)'); }
+    }
+    if (p.wick && p.wick.adjustment !== 0) {
+      q += p.wick.adjustment;
+      reasons.push(p.wick.adjustment > 0
+        ? 'Wick rejection সিগন্যালের পক্ষে (+' + p.wick.adjustment + ')'
+        : 'Wick rejection সিগন্যালের বিপক্ষে (' + p.wick.adjustment + ')');
+    }
+  }
   if (extra.newsMin != null && Math.abs(extra.newsMin) <= 5) {
     q -= 15;
     reasons.push(extra.newsMin >= 0 ? ('HIGH নিউজ ' + Math.max(1, Math.round(extra.newsMin)) + ' মিনিট পর — সতর্কতা (−১৫)') : ('HIGH নিউজ ' + Math.max(1, Math.round(-extra.newsMin)) + ' মিনিট আগে গেছে — সতর্কতা (−১৫)'));
@@ -537,11 +685,32 @@ function setWaiting(note) {
   const hq = $('heroQuality'); if (hq) { hq.textContent = '—'; hq.className = 'num low'; }
   const hn = $('heroNote'); if (hn) hn.textContent = note || 'লাইভ ডেটা আসছে…';
   const hw = $('heroNewsWarn'); if (hw) hw.classList.remove('show');
+  heroFacts('—', null, null, null);
 }
-function heroFacts(regimeLabel, pat, newsMin) {
+function heroFacts(regimeLabel, pat, newsMin, proxy) {
   const hr = $('heroRegime'); if (hr) hr.textContent = regimeLabel || '—';
   const hp = $('heroPattern'); if (hp) hp.textContent = pat ? (pat.name + ' (' + pat.bn + ') — ' + pat.hint) : 'কোনো স্পষ্ট প্যাটার্ন নেই';
   const hn = $('heroNews'); if (hn) hn.textContent = newsMin == null ? 'কোনো HIGH নিউজ কাছাকাছি নেই' : (newsMin >= 0 ? ('HIGH নিউজ ' + Math.max(1, Math.round(newsMin)) + ' মিনিট পর') : ('HIGH নিউজ ' + Math.max(1, Math.round(-newsMin)) + ' মিনিট আগে গেছে'));
+  const hb = $('heroBreakout');
+  if (hb) {
+    if (!proxy || !proxy.breakout || proxy.breakout.state === 'none') hb.textContent = 'কোনো breakout নেই — লেভেলের ভিতরে আছে';
+    else if (proxy.breakout.state === 'unconfirmed') hb.textContent = proxy.breakout.dir + ' breakout — confirm হয়নি, পরের ক্যান্ডেল পর্যন্ত অপেক্ষা';
+    else if (proxy.breakout.state === 'confirmed') hb.textContent = proxy.breakout.dir + ' breakout confirm হয়েছে — লেভেল ধরে রেখেছে';
+    else hb.textContent = proxy.breakout.dir + ' breakout fail — confirm হয়নি, অপেক্ষা';
+  }
+  const hs = $('heroSweep');
+  if (hs) {
+    hs.textContent = proxy && proxy.sweep
+      ? 'Liquidity sweep হয়েছে — ' + (proxy.sweep.type === 'high' ? 'উপরের stop hunt, PUT-এর দিকে ঝোঁক' : 'নিচের stop hunt, CALL-এর দিকে ঝোঁক')
+      : 'কোনো sweep নেই — stop hunt দেখা যাচ্ছে না';
+  }
+  const hwk = $('heroWick');
+  if (hwk) {
+    hwk.textContent = proxy && proxy.wick
+      ? 'উপরের wick ' + proxy.wick.upperRatio.toFixed(2) + '× · নিচের wick ' + proxy.wick.lowerRatio.toFixed(2) +
+        '× body — বড় wick মানে ওই দিক থেকে rejection'
+      : '—';
+  }
   const hw = $('heroNewsWarn');
   if (hw) {
     if (newsMin != null && Math.abs(newsMin) <= 5) {
@@ -571,7 +740,8 @@ function updateSignal(c, source) {
     const done = confCache.results.filter(r => r.up !== null);
     if (done.length) tfAgree = done.filter(r => r.up === a.up).length / done.length;
   }
-  const { q, reasons: qReasons } = computeQuality(c, dir, a, { pat, sr, ad, div, tfAgree, newsMin });
+  const proxy = analyzeProxyFilters(c, dir);
+  const { q, reasons: qReasons } = computeQuality(c, dir, a, { pat, sr, ad, div, tfAgree, newsMin, proxy });
   // Indicator rows (always shown, so the user sees the data even when hidden)
   $('indRsi').textContent = a.r.toFixed(1) + (a.r > 70 ? ' (ওভারবট)' : a.r < 30 ? ' (ওভারসোল্ড)' : '');
   $('indStoch').textContent = st.k.toFixed(1) + ' / ' + st.d.toFixed(1) + (st.k > 80 ? ' (ওভারবট)' : st.k < 20 ? ' (ওভারসোল্ড)' : '');
@@ -591,13 +761,19 @@ function updateSignal(c, source) {
   const iq = $('indQuality'); if (iq) { iq.textContent = q + ' / ১০০'; iq.className = q >= qualityThreshold ? 'up' : 'down'; }
   const ir = $('indRegime'); if (ir) { ir.textContent = regime.label; ir.className = regime.choppy ? 'down' : 'up'; }
   const hq = $('heroQuality'); if (hq) { hq.textContent = q; hq.className = 'num ' + (q >= qualityThreshold ? 'good' : 'low'); }
-  heroFacts(regime.label, pat, newsMin);
-  // Suppression: quality below threshold, or choppy market (no reliable trend)
+  heroFacts(regime.label, pat, newsMin, proxy);
+  // Suppression: quality below threshold, choppy market, or an
+  // unconfirmed/failed breakout (never chase the breakout candle itself).
   const choppyBlock = regime.choppy;
-  if (q < qualityThreshold || choppyBlock) {
-    const why = choppyBlock
-      ? 'মার্কেট এখন রেঞ্জিং (choppy) — ট্রেন্ড পরিষ্কার না, তাই সিগন্যাল বন্ধ আছে। স্কোর ' + q + '।'
-      : 'কোয়ালিটি স্কোর ' + q + ' — ' + qualityThreshold + '-এর নিচে বলে সিগন্যাল লুকানো আছে। শুধু ভালো সিগন্যালই দেখানো হয়।';
+  const breakoutBlock = proxy.breakoutBlock;
+  if (q < qualityThreshold || choppyBlock || breakoutBlock) {
+    const why = breakoutBlock
+      ? (proxy.breakout.state === 'unconfirmed'
+          ? 'Breakout confirm হয়নি — এই ক্যান্ডেলেই সিগন্যাল দেওয়া হবে না। পরের ক্যান্ডেল লেভেলের বাইরে close/hold করলে তবেই সিগন্যাল আসবে। স্কোর ' + q + '।'
+          : 'Breakout confirm হয়নি — দাম লেভেলের ভিতরে ফিরে এসেছে, তাই ' + proxy.breakout.dir + ' সিগন্যাল আটকানো হয়েছে। অপেক্ষা করো। স্কোর ' + q + '।')
+      : choppyBlock
+        ? 'মার্কেট এখন রেঞ্জিং (choppy) — ট্রেন্ড পরিষ্কার না, তাই সিগন্যাল বন্ধ আছে। স্কোর ' + q + '।'
+        : 'কোয়ালিটি স্কোর ' + q + ' — ' + qualityThreshold + '-এর নিচে বলে সিগন্যাল লুকানো আছে। শুধু ভালো সিগন্যালই দেখানো হয়।';
     const box = $('signalBox');
     box.className = 'signal wait';
     $('sigBig').textContent = 'সিগন্যাল নেই';
@@ -608,7 +784,7 @@ function updateSignal(c, source) {
     $('sigNote').textContent = why;
     const hc = $('heroCard'); if (hc) hc.className = 'hero-card wait';
     const hb = $('heroBig'); if (hb) { hb.className = 'hero-big wait'; hb.textContent = 'সিগন্যাল নেই'; }
-    const hs = $('heroSub'); if (hs) hs.textContent = 'স্কোর কম / মার্কেট choppy — অপেক্ষা করো';
+    const hs = $('heroSub'); if (hs) hs.textContent = breakoutBlock ? 'breakout confirm হয়নি — অপেক্ষা' : 'স্কোর কম / মার্কেট choppy — অপেক্ষা করো';
     const he = $('heroExp'); if (he) he.style.display = 'none';
     const hn = $('heroNote'); if (hn) hn.textContent = why + ' ' + qReasons.join(' · ');
     $('reasonList').innerHTML = qReasons.map(r => `<div>• ${r}</div>`).join('') || '—';
@@ -992,7 +1168,9 @@ function tickEarly() {
   if (!a) return;
   const dir = a.up ? 'CALL' : 'PUT';
   const pat = detectPattern(candles), sr = supportResistance(candles), ad = adx(candles), div = detectDivergence(candles);
-  const { q } = computeQuality(candles, dir, a, { pat, sr, ad, div, tfAgree: null, newsMin: newsProximity() });
+  const proxy = analyzeProxyFilters(candles, dir);
+  if (proxy.breakoutBlock) return; // never alert on an unconfirmed/failed breakout
+  const { q } = computeQuality(candles, dir, a, { pat, sr, ad, div, tfAgree: null, newsMin: newsProximity(), proxy });
   if (q < qualityThreshold) return; // never alert a weak signal
   const regime = classifyRegime(candles, a);
   if (regime.choppy) return; // choppy market — hold the alert
@@ -1024,7 +1202,9 @@ async function renderRanking(manual) {
     const a = analyze(cs.map(x => x.c));
     if (!a) continue;
     const dir = a.up ? 'CALL' : 'PUT';
-    const { q } = computeQuality(cs, dir, a, { pat: detectPattern(cs), sr: supportResistance(cs), ad: adx(cs), div: detectDivergence(cs), tfAgree: null, newsMin: newsProximity() });
+    const proxy = analyzeProxyFilters(cs, dir);
+    let { q } = computeQuality(cs, dir, a, { pat: detectPattern(cs), sr: supportResistance(cs), ad: adx(cs), div: detectDivergence(cs), tfAgree: null, newsMin: newsProximity(), proxy });
+    if (proxy.breakoutBlock) q = Math.min(q, qualityThreshold - 1); // unconfirmed breakout never ranks as ready
     rows.push({ o, dir, q, rsi: a.r });
   }
   rows.sort((x, y) => y.q - x.q);
@@ -1412,7 +1592,7 @@ function orderFlowDivergence(candles) {
   return null;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { orderFlowBucketTrades, orderFlowDivergence };
+  module.exports = Object.assign(module.exports || {}, { orderFlowBucketTrades, orderFlowDivergence });
 }
 // ORDER_FLOW_PURE_END
 
