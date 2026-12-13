@@ -93,8 +93,8 @@ function loadTV() {
   if (activeOtc >= 0) return;
   tvScript('https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js', {
     autosize: true, symbol: p.tv, interval: TF_MAP[tf], timezone: 'Asia/Dhaka',
-    theme: 'dark', style: '1', locale: 'en', backgroundColor: 'rgba(7, 13, 10, 1)',
-    gridColor: 'rgba(46, 46, 46, 0.3)', hide_top_toolbar: false, allow_symbol_change: true,
+    theme: 'dark', style: '1', locale: 'en', backgroundColor: 'rgba(12, 20, 37, 1)',
+    gridColor: 'rgba(140, 170, 255, 0.12)', hide_top_toolbar: false, allow_symbol_change: true,
     studies: ['EMA9@tv-basicstudies', 'EMA21@tv-basicstudies'], support_host: 'https://www.tradingview.com'
   }, $('tvChart'), '📉 লাইভ চার্ট লোড হয়নি — ইন্টারনেট কানেকশন চেক করো, তারপর পেজ রিফ্রেশ করো।');
   tvScript('https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js', {
@@ -130,7 +130,7 @@ function renderPairs() {
     const act = isOtc ? (i === activeOtc) : (i === active && activeOtc < 0);
     const fn = isOtc ? `selectOtc(${i})` : `selectPair(${i})`;
     return `<div class="pair ${act ? 'active' : ''}" onclick="${fn}">
-      <span><span style="color:#ffbf00;cursor:pointer;margin-right:4px" onclick="toggleFav('${key}',event)" title="ওয়াচলিস্টে রাখো">${star}</span><span class="sym">${isOtc ? p.label : p.sym}</span><span class="src">${src}</span></span>
+      <span><span style="color:#ffb020;cursor:pointer;margin-right:4px" onclick="toggleFav('${key}',event)" title="ওয়াচলিস্টে রাখো">${star}</span><span class="sym">${isOtc ? p.label : p.sym}</span><span class="src">${src}</span></span>
       <span class="prc">${fmt(p.dec, price)}</span>
       <span class="chg ${chg == null ? '' : (chg >= 0 ? 'up' : 'down')}">${chg == null ? '' : (chg >= 0 ? '▲ ' : '▼ ') + Math.abs(chg).toFixed(2) + '%'}</span>
     </div>`;
@@ -885,14 +885,14 @@ function drawChart() {
   const y = v => H - ((v - (lo - pad)) / ((hi - lo) + pad * 2)) * H;
   const bw = W / candles.length;
   candles.forEach((c, i) => {
-    const x = i * bw + bw / 2, up = c.c >= c.o, col = up ? '#00e68a' : '#ff5c5c';
+    const x = i * bw + bw / 2, up = c.c >= c.o, col = up ? '#00d68f' : '#ff4565';
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(x, y(c.h)); ctx.lineTo(x, y(c.l)); ctx.stroke();
     const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
     ctx.fillRect(x - bw * 0.32, top, bw * 0.64, Math.max(2, bot - top));
   });
   const closes = candles.map(c => c.c);
-  [[9, '#00c8ff'], [21, '#ffbf00']].forEach(([n, col]) => {
+  [[9, '#38bdf8'], [21, '#ffb020']].forEach(([n, col]) => {
     ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
     emaArr(closes, n).forEach((v, i) => { const x = i * bw + bw / 2; i ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)); });
     ctx.stroke();
@@ -901,12 +901,12 @@ function drawChart() {
   const sr = supportResistance(candles);
   ctx.setLineDash([6, 4]); ctx.lineWidth = 1.2; ctx.font = '12px sans-serif';
   if (sr.res != null) {
-    ctx.strokeStyle = 'rgba(255,92,92,.65)'; ctx.fillStyle = '#ff5c5c';
+    ctx.strokeStyle = 'rgba(255,69,101,.65)'; ctx.fillStyle = '#ff4565';
     ctx.beginPath(); ctx.moveTo(0, y(sr.res)); ctx.lineTo(W, y(sr.res)); ctx.stroke();
     ctx.fillText('R ' + sr.res.toFixed(2), 6, y(sr.res) - 4);
   }
   if (sr.sup != null) {
-    ctx.strokeStyle = 'rgba(0,230,138,.65)'; ctx.fillStyle = '#00e68a';
+    ctx.strokeStyle = 'rgba(0,214,143,.65)'; ctx.fillStyle = '#00d68f';
     ctx.beginPath(); ctx.moveTo(0, y(sr.sup)); ctx.lineTo(W, y(sr.sup)); ctx.stroke();
     ctx.fillText('S ' + sr.sup.toFixed(2), 6, y(sr.sup) - 4);
   }
@@ -967,7 +967,7 @@ async function computeConfluence() {
   rowsEl.innerHTML = results.map(r => {
     const name = r.tf === '60' ? '1h' : r.tf + 'm';
     if (r.up === null) return `<div class="conf-row"><span class="tf">${name}</span><span class="dir">—</span><span class="bar"><i style="width:0%"></i></span><span class="cf">—</span></div>`;
-    const col = r.up ? '#00e68a' : '#ff5c5c';
+    const col = r.up ? '#00d68f' : '#ff4565';
     return `<div class="conf-row"><span class="tf">${name}</span><span class="dir ${r.up ? 'up' : 'down'}">${r.up ? '▲ CALL' : '▼ PUT'}</span><span class="bar"><i style="width:${r.conf}%;background:${col}"></i></span><span class="cf">${r.conf}%</span></div>`;
   }).join('');
   if (done.length === 0) {
@@ -1042,7 +1042,7 @@ function renderHistory() {
       e.outcome === 'LOSS' ? '<span class="win-badge loss">LOSS ❌</span>' : '<span class="win-badge pend">অপেক্ষা…</span>';
     return `<div class="hist-row"><span class="t">${dhakaDateTime(e.t)}</span><b>${e.pair}</b>
       <span class="${e.dir === 'CALL' ? 'up' : 'down'}" style="font-weight:800">${e.dir === 'CALL' ? '▲ CALL' : '▼ PUT'}</span>
-      <span>${e.conf}%</span><span style="color:#9fb8a8">@ ${e.price}</span><span style="margin-left:auto">${badge}</span></div>`;
+      <span>${e.conf}%</span><span style="color:#93a2c0">@ ${e.price}</span><span style="margin-left:auto">${badge}</span></div>`;
   }).join('');
 }
 function renderPairWinRate(resolved) {
@@ -1065,7 +1065,7 @@ function renderPairWinRate(resolved) {
     const t = byTf[k], tot = t.w + t.l;
     return `${k}: ${Math.round((t.w / tot) * 100)}% (${t.w}/${tot})`;
   }).join(' · ');
-  el.innerHTML = `<div style="font-size:12px;letter-spacing:1.5px;color:#7fb894;text-transform:uppercase;margin-bottom:6px">প্রতি পেয়ারের উইন রেট — কোন পেয়ারে আগে কত জিতেছে</div>
+  el.innerHTML = `<div style="font-size:12px;letter-spacing:1.5px;color:#93a2c0;text-transform:uppercase;margin-bottom:6px">প্রতি পেয়ারের উইন রেট — কোন পেয়ারে আগে কত জিতেছে</div>
     <table class="clean"><thead><tr><th>পেয়ার</th><th>WIN</th><th>LOSS</th><th>উইন রেট</th></tr></thead><tbody>${rows.map(r =>
       `<tr><td><b>${r.pair}</b></td><td class="up" style="font-weight:800">${r.w}</td><td class="down" style="font-weight:800">${r.l}</td><td style="font-weight:800" class="${r.pct >= 55 ? 'up' : r.pct < 45 ? 'down' : ''}">${r.pct}%</td></tr>`).join('')}</tbody></table>
     <div class="note" style="margin-top:6px">টাইমফ্রেম অনুযায়ী: ${tfLine} — এটা অতীতের হিসাব, ভবিষ্যতের গ্যারান্টি না।</div>`;
@@ -1190,7 +1190,7 @@ async function renderRanking(manual) {
   const body = $('rankBody'), upd = $('rankUpd'), btn = $('rankBtn');
   if (!body) return;
   if (!otcKey) {
-    body.innerHTML = '<tr><td colspan="5" style="color:#9fb8a8">OTC key বসালে এখানে সেরা পেয়ারের র‍্যাঙ্কিং আসবে — উপরের OTC সেটিংসে key বসাও।</td></tr>';
+    body.innerHTML = '<tr><td colspan="5" style="color:#93a2c0">OTC key বসালে এখানে সেরা পেয়ারের র‍্যাঙ্কিং আসবে — উপরের OTC সেটিংসে key বসাও।</td></tr>';
     if (upd) upd.textContent = '';
     return;
   }
@@ -1209,7 +1209,7 @@ async function renderRanking(manual) {
   }
   rows.sort((x, y) => y.q - x.q);
   body.innerHTML = rows.length ? rows.map((r, i) => `<tr class="clickable" onclick="selectOtc(${OTC_PAIRS.indexOf(r.o)})"><td>${i + 1}</td><td><b>${r.o.label}</b></td><td class="${r.dir === 'CALL' ? 'up' : 'down'}" style="font-weight:800">${r.dir === 'CALL' ? '▲ CALL' : '▼ PUT'}</td><td style="font-weight:800">${r.q}</td><td>${r.rsi.toFixed(1)}</td></tr>`).join('')
-    : '<tr><td colspan="5" style="color:#9fb8a8">OTC ক্যান্ডেল আসেনি — ইন্টারনেট / key চেক করো।</td></tr>';
+    : '<tr><td colspan="5" style="color:#93a2c0">OTC ক্যান্ডেল আসেনি — ইন্টারনেট / key চেক করো।</td></tr>';
   if (upd) upd.textContent = 'শেষ আপডেট: ' + dhakaTime() + ' (ঢাকা)';
   if (btn) btn.disabled = false;
 }
@@ -1223,7 +1223,7 @@ function calcMM() {
   const r = (!risk || risk <= 0) ? 2 : risk;
   const stake = Math.max(1, Math.round(bal * r / 100 * 100) / 100);
   try { localStorage.setItem('tradepulse_mm', JSON.stringify({ bal, risk: r })); } catch (e) {}
-  out.innerHTML = `প্রতি ট্রেডে স্টেক: <span class="up">$${stake.toFixed(2)}</span> <span style="font-size:13px;color:#9fb8a8">(ব্যালান্স $${bal} × ${r}%)</span>`;
+  out.innerHTML = `প্রতি ট্রেডে স্টেক: <span class="up">$${stake.toFixed(2)}</span> <span style="font-size:13px;color:#93a2c0">(ব্যালান্স $${bal} × ${r}%)</span>`;
   note.textContent = `পরপর ৩টা LOSS হলে মোট ক্ষতি হবে $${(stake * 3).toFixed(2)}। হারলে স্টেক বাড়িও না — একই স্টেকে থাকো।`;
 }
 
@@ -1259,7 +1259,7 @@ async function scanAll() {
     const dir = r.up ? '<span class="up" style="font-weight:800">▲ CALL</span>' : '<span class="down" style="font-weight:800">▼ PUT</span>';
     const click = r.target ? (r.target.kind === 'bin' ? `onclick="selectPair(${PAIRS.indexOf(r.target.p)})"` : `onclick="selectOtc(${OTC_PAIRS.indexOf(r.target.o)})"`) : '';
     return `<tr class="clickable" ${click}><td><b>${r.pair}</b></td><td>${dir}</td><td>${r.conf}%</td><td>${r.rsi.toFixed(1)}</td><td>${r.src}</td></tr>`;
-  }).join('') : '<tr><td colspan="5" style="color:#9fb8a8">লাইভ সিগন্যাল পাওয়া যায়নি — OTC key / ইন্টারনেট চেক করো।</td></tr>';
+  }).join('') : '<tr><td colspan="5" style="color:#93a2c0">লাইভ সিগন্যাল পাওয়া যায়নি — OTC key / ইন্টারনেট চেক করো।</td></tr>';
   prog.textContent = `✅ স্ক্যান শেষ — ${rows.length}টি পেয়ারে লাইভ সিগন্যাল পাওয়া গেছে।`;
   btn.disabled = false;
 }
@@ -1284,7 +1284,7 @@ function renderStrength() {
   call.innerHTML = `সবচেয়ে শক্তিশালী: <span class="up" style="font-weight:800">${sorted[0].c}</span> &nbsp;·&nbsp; সবচেয়ে দুর্বল: <span class="down" style="font-weight:800">${sorted[sorted.length - 1].c}</span>`;
   el.innerHTML = scores.map(x => {
     const w = Math.round((Math.abs(x.s) / max) * 100);
-    const col = x.s >= 0 ? '#00e68a' : '#ff5c5c';
+    const col = x.s >= 0 ? '#00d68f' : '#ff4565';
     return `<div style="display:flex;align-items:center;gap:10px;margin:7px 0;font-size:14px">
       <span style="width:38px;font-weight:800">${x.c}</span>
       <span style="flex:1;height:9px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(w, 4)}%;background:${col}"></i></span>
@@ -1317,8 +1317,8 @@ async function renderHeatmap() {
     }
   }
   body.innerHTML = rows.map(r => {
-    if (r.rsi == null) return `<tr><td><b>${r.pair}</b></td><td>—</td><td style="color:#9fb8a8">ডেটা নেই</td></tr>`;
-    const st = r.rsi >= 70 ? ['ওভারবট 🔴', '#ff5c5c'] : r.rsi <= 30 ? ['ওভারসোল্ড 🟢', '#00e68a'] : r.rsi >= 60 ? ['শক্তিশালী', '#ffbf00'] : r.rsi <= 40 ? ['দুর্বল', '#ffbf00'] : ['নিরপেক্ষ', '#9fb8a8'];
+    if (r.rsi == null) return `<tr><td><b>${r.pair}</b></td><td>—</td><td style="color:#93a2c0">ডেটা নেই</td></tr>`;
+    const st = r.rsi >= 70 ? ['ওভারবট 🔴', '#ff4565'] : r.rsi <= 30 ? ['ওভারসোল্ড 🟢', '#00d68f'] : r.rsi >= 60 ? ['শক্তিশালী', '#ffb020'] : r.rsi <= 40 ? ['দুর্বল', '#ffb020'] : ['নিরপেক্ষ', '#93a2c0'];
     return `<tr><td><b>${r.pair}</b></td><td style="font-weight:800;color:${st[1]}">${r.rsi.toFixed(1)}</td><td style="color:${st[1]}">${st[0]}</td></tr>`;
   }).join('');
 }
@@ -1399,7 +1399,7 @@ function renderJournal() {
     <span class="${x.dir === 'CALL' ? 'up' : 'down'}" style="font-weight:800">${x.dir === 'CALL' ? '▲ CALL' : '▼ PUT'}</span>
     <span>${x.exp} মিনিট</span><span>$${x.amt}</span>
     <span class="win-badge ${x.res === 'WIN' ? 'win' : 'loss'}">${x.res === 'WIN' ? 'WIN ✅' : 'LOSS ❌'}</span>
-    <button style="margin-left:auto;background:none;border:none;color:#ff5c5c;cursor:pointer;font-size:15px" onclick="delJournal(${i})" title="মুছে ফেলো">✕</button></div>`).join('');
+    <button style="margin-left:auto;background:none;border:none;color:#ff4565;cursor:pointer;font-size:15px" onclick="delJournal(${i})" title="মুছে ফেলো">✕</button></div>`).join('');
 }
 function clearJournal() { if (confirm('জার্নালের সব ট্রেড মুছে যাবে — নিশ্চিত?')) { saveJournal([]); renderJournal(); } }
 function exportJournalCSV() {
@@ -1472,11 +1472,11 @@ async function fetchNewsImpact() {
         if (hints) {
           hint = `<div class="hint">আভাস: <span class="${stronger ? 'up' : 'down'}">${ccy} ${stronger ? 'শক্তিশালী' : 'দুর্বল'} হতে পারে</span> → ` +
             hints.map(h => `${h.pair} <span class="${h.dir === 'CALL' ? 'up' : 'down'}">${h.dir}</span>`).join(' · ') +
-            ` <span style="color:#9fb8a8;font-weight:600">(আভাস মাত্র)</span></div>`;
+            ` <span style="color:#93a2c0;font-weight:600">(আভাস মাত্র)</span></div>`;
         }
       }
       const dhaka = new Intl.DateTimeFormat('bn-BD', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(e.utc));
-      return `<div class="news-item"><div class="nm">${e.title || 'ইভেন্ট'} <span class="win-badge" style="background:rgba(255,92,92,.15);color:#ff5c5c">HIGH</span></div>
+      return `<div class="news-item"><div class="nm">${e.title || 'ইভেন্ট'} <span class="win-badge" style="background:rgba(255,69,101,.15);color:#ff4565">HIGH</span></div>
         <div class="meta">${dhaka} (ঢাকা) · ${ccy} · Forecast: ${e.forecast || '—'} · Previous: ${e.previous || '—'}</div>${hint}</div>`;
     }).join('');
   } catch (e) {
@@ -1504,7 +1504,7 @@ function clearOtcKey() {
 }
 function renderOtcGrid() {
   if (!otcKey) {
-    $('otcGrid').innerHTML = '<div style="font-size:13px;color:#9fb8a8">OTC ডেটা দেখতে উপরে key বসাও।</div>';
+    $('otcGrid').innerHTML = '<div style="font-size:13px;color:#93a2c0">OTC ডেটা দেখতে উপরে key বসাও।</div>';
     return;
   }
   $('otcGrid').innerHTML = OTC_PAIRS.map((o, i) => {
