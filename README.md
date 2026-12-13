@@ -47,6 +47,7 @@
 - **RSI ডাইভারজেন্স** — রেগুলার + হিডেন (বুলিশ/বিয়ারিশ)
 - **ভোলাটিলিটি মিটার** — Low / Normal / High + choppy মার্কেটের সতর্কতা
 - **ক্যান্ডেলস্টিক প্যাটার্ন** — Engulfing, Hammer, Shooting Star, Doji, Morning/Evening Star… — প্যাটার্ন সিগন্যালের স্কোরে যোগ হয়
+- **🌊 ক্রিপ্টো অর্ডার ফ্লো (আসল অর্ডার ফ্লো)** — Binance spot-এর public aggTrades থেকে BTC/ETH-এর প্রতি মিনিটের buy/sell volume, delta, cumulative delta, buy ratio আর footprint bars; দাম নতুন high/low করলেও delta উল্টো দিকে থাকলে divergence সতর্কতা। এটা Binance spot-এর আসল চাপের গেজ, Quotex-এর নিজের অর্ডার/প্রাইস না — Quotex OTC-তে এমন ডেটা নেই, তাই ফলাফলের নিশ্চয়তা দেয় না
 
 ### 🔎 রিসার্চ টুলস
 - **🏆 সেরা পেয়ার র‍্যাঙ্কিং** — OTC পেয়ারগুলো কোয়ালিটি স্কোর দিয়ে সাজানো, প্রতি মিনিটে অটো আপডেট; ট্যাপ করলে পেয়ার খুলবে
@@ -88,7 +89,7 @@ key শুধু তোমার নিজের ডিভাইসে থাক
 | ডেটা | উৎস | key লাগে? |
 |---|---|---|
 | লাইভ চার্ট + অ্যানালাইসিস | TradingView (official widgets) | না |
-| ক্রিপ্টো প্রাইস + ক্যান্ডেল | Binance পাবলিক API | না |
+| ক্রিপ্টো প্রাইস + ক্যান্ডেল + অর্ডার ফ্লো delta | Binance পাবলিক API (aggTrades) | না |
 | ফরেক্স রেট | exchangerate-api (ফ্রি) | না |
 | সোনার প্রাইস | gold-api (ফ্রি) | না |
 | Quotex OTC ক্যান্ডেল | OTCharts | হ্যাঁ — তোমার ফ্রি key |

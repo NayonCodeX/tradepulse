@@ -188,6 +188,28 @@
   .mm-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
   .mm-grid label { font-size: 13px; color: var(--muted); }
   .mm-grid input { width: 150px; background: #071009; border: 1px solid #1d4a2c; color: var(--text); border-radius: 12px; padding: 11px 13px; font-size: 14px; margin-left: 6px; }
+  /* ---------- Crypto order flow ---------- */
+  .of-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 12px; }
+  .of-tools .btn { padding: 9px 18px; }
+  .of-tools .btn.of-off { background: #122b1c; color: var(--muted); border: 1px solid var(--border2); }
+  .of-status { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .of-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .of-metric { background: #0d1a12; border: 1px solid #1d4a2c; border-radius: 14px; padding: 14px; min-width: 0; }
+  .of-metric .of-label { font-size: 12px; letter-spacing: 1.2px; color: #7fb894; text-transform: uppercase; font-weight: 800; }
+  .of-metric .of-value { font-size: 27px; font-weight: 900; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .of-metric .of-explain { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 4px; }
+  .of-alert { display: none; margin-top: 14px; background: rgba(255,191,0,.09); border: 1px solid rgba(255,191,0,.55); color: #ffe08a; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.7; font-weight: 700; }
+  .of-alert.show { display: block; }
+  .of-bars { margin-top: 16px; }
+  .of-row { display: grid; grid-template-columns: 72px minmax(110px, 1fr) 128px 112px; gap: 12px; align-items: center; padding: 9px 4px; border-bottom: 1px solid #16281d; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .of-row:last-child { border-bottom: none; }
+  .of-row .of-time { color: var(--muted); font-weight: 700; }
+  .of-bar { display: flex; height: 18px; overflow: hidden; border-radius: 7px; background: rgba(255,92,92,.78); }
+  .of-bar i { display: block; height: 100%; background: var(--green); }
+  .of-row .of-delta { text-align: right; font-weight: 900; }
+  .of-row .of-price { text-align: right; color: #cfe0d4; }
+  .of-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .of-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
   @media (max-width: 980px) {
     .layout { grid-template-columns: 1fr; }
     .panel-chart { order: 1; }
@@ -203,6 +225,11 @@
     .hero-count .cd { font-size: 32px; }
     .hero-top { gap: 12px; }
     .hero-score, .hero-count { min-width: 0; flex: 1 1 120px; }
+    .of-grid { grid-template-columns: 1fr 1fr; }
+    .of-metric .of-value { font-size: 23px; }
+    .of-row { grid-template-columns: 58px minmax(76px, 1fr) 96px; gap: 8px; }
+    .of-row .of-price { display: none; }
+    .of-status { margin-left: 0; width: 100%; }
   }
 </style>
 </head>
@@ -317,6 +344,60 @@
 </div>
 
 <div class="sections">
+  <!-- Real crypto order flow (Binance spot aggTrades) -->
+  <details class="section" id="secOrderFlow" open>
+    <summary>🌊 ক্রিপ্টো অর্ডার ফ্লো — আসল অর্ডার ফ্লো <small>— Binance spot-এর আসল buy/sell চাপ, প্রতি মিনিটে delta</small><span class="chev">▼</span></summary>
+    <div class="body">
+      <div class="news-warn">ℹ️ <b>সৎ লেবেল:</b> এটা <b>Binance spot market</b>-এর আসল অর্ডার ফ্লো — crypto pair-এর জন্য বাস্তব buy/sell চাপের গেজ। এটা Quotex-এর নিজের প্রাইস বা অর্ডার না; Quotex OTC-তে এমন ডেটা পাওয়া যায় না। তাই এটা Quotex-এর ফলাফল নিশ্চিতভাবে বলে না — শুধু সাবধান হওয়ার আভাস হিসেবে দেখো।</div>
+      <div class="of-tools">
+        <button class="btn" id="ofBtnBTC" onclick="selectOrderFlowSymbol('BTCUSDT')">BTC/USDT</button>
+        <button class="btn of-off" id="ofBtnETH" onclick="selectOrderFlowSymbol('ETHUSDT')">ETH/USDT</button>
+        <span class="of-status" id="ofStatus">Binance ডেটা আসছে…</span>
+      </div>
+      <div class="of-grid">
+        <div class="of-metric">
+          <div class="of-label">এখনকার প্রাইস</div>
+          <div class="of-value" id="ofPrice">—</div>
+          <div class="of-explain">Binance spot-এ শেষ ট্রেডের দাম। Quotex-এর দামের সঙ্গে হুবহু নাও মিলতে পারে।</div>
+        </div>
+        <div class="of-metric">
+          <div class="of-label">Buy volume · এই মিনিট</div>
+          <div class="of-value up" id="ofBuyVol">—</div>
+          <div class="of-explain">আক্রমণাত্মক ক্রেতারা এই মিনিটে মোট কতটা কিনেছে।</div>
+        </div>
+        <div class="of-metric">
+          <div class="of-label">Sell volume · এই মিনিট</div>
+          <div class="of-value down" id="ofSellVol">—</div>
+          <div class="of-explain">আক্রমণাত্মক বিক্রেতারা এই মিনিটে মোট কতটা বিক্রি করেছে।</div>
+        </div>
+        <div class="of-metric">
+          <div class="of-label">Delta · এই মিনিট</div>
+          <div class="of-value" id="ofDelta">—</div>
+          <div class="of-explain">Buy − Sell। পজিটিভ হলে কেনার চাপ, নেগেটিভ হলে বিক্রির চাপ বেশি।</div>
+        </div>
+        <div class="of-metric">
+          <div class="of-label">Buy ratio · এই মিনিট</div>
+          <div class="of-value" id="ofBuyRatio">—</div>
+          <div class="of-explain">এই মিনিটের মোট volume-এর কত শতাংশ buy ছিল। ৫০%-এর উপরে কেনার চাপ বেশি।</div>
+        </div>
+        <div class="of-metric">
+          <div class="of-label">Cumulative delta · ১৫ মিনিট</div>
+          <div class="of-value" id="ofCumDelta">—</div>
+          <div class="of-explain">শেষ ১৫ মিনিটের সব delta যোগ করা — বড় ছবিতে কোন দিকের চাপ জিতছে।</div>
+        </div>
+      </div>
+      <div class="of-alert" id="ofDivergence"></div>
+      <h3 style="margin-top:20px">👣 Footprint bars — শেষ ১৫ মিনিট</h3>
+      <div class="note">প্রতিটা সারি এক মিনিটের ক্যান্ডেল। সবুজ অংশ buy volume, লাল অংশ sell volume; ডানদিকে ওই মিনিটের delta। সব সময় ঢাকা সময়।</div>
+      <div class="of-bars" id="ofBars"><div class="note">ডেটা আসছে…</div></div>
+      <div class="of-legend">
+        <span><i class="of-dot" style="background:var(--green)"></i>Buy aggression</span>
+        <span><i class="of-dot" style="background:rgba(255,92,92,.78)"></i>Sell aggression</span>
+        <span>Delta পজিটিভ = কেনার চাপ · Delta নেগেটিভ = বিক্রির চাপ</span>
+      </div>
+    </div>
+  </details>
+
   <!-- Screener -->
   <details class="section" id="secScreener">
     <summary>🔎 পেয়ার স্ক্রিনার <small>— সব পেয়ার একসাথে স্ক্যান করে শক্তিশালী সিগন্যাল খুঁজে বের করো</small><span class="chev">▼</span></summary>
