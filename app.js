@@ -30,8 +30,10 @@ let fxRates = null, fxBase = null, fxOpen = {}, otcKey = '';
 let soundOn = true, lastStrongAlert = null, lastLogAt = {}, confCache = {}, audioCtx = null;
 /* Advanced features state */
 let qualityThreshold = 65, earlyAlertOn = true, newsEvents = [], earlyFiredFor = '';
+let oneMinMode = false; // ১ মিনিট মোড: stricter filter, only the best 1m candles light up
 try { qualityThreshold = +(localStorage.getItem('tradepulse_min_score') || 65) || 65; } catch (e) {}
 try { earlyAlertOn = localStorage.getItem('tradepulse_early_alert') !== 'off'; } catch (e) {}
+try { oneMinMode = localStorage.getItem('tradepulse_1min_mode') === 'on'; } catch (e) {}
 try { otcKey = localStorage.getItem('tradepulse_otc_key') || ''; } catch (e) {}
 try { soundOn = localStorage.getItem('tradepulse_sound') !== 'off'; } catch (e) {}
 
@@ -592,6 +594,7 @@ function volatility(cs) {
   return { level, choppy, atrPct, note: choppy ? '⚠️ মার্কেট choppy (রেঞ্জিং) — সিগন্যাল দুর্বল হতে পারে' : '' };
 }
 function suggestExpiry() {
+  if (oneMinMode) return 1; // ১ মিনিট মোডে expiry সবসময় ১ মিনিট
   if (tf === '1') return 1;
   if (tf === '5') return 2;
   return 5; // 15m and 1h -> 5 min
@@ -887,6 +890,98 @@ function setSignalGlow(state, q) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = Object.assign(module.exports || {}, { glowIntensity });
 }
+
+/* ================= ১ মিনিট মোড (1-Minute Mode) =================
+   Master trades 1-minute expiry candle by candle. 1m is noisy, so
+   this mode makes the filter stricter: the lamp only lights when the
+   candle is genuinely strong. Off = existing behaviour unchanged. */
+// ONE_MIN_PURE_START
+function oneMinThreshold(userThreshold) {
+  // +10 over the user's threshold, capped at 90, never below the user's own
+  return Math.max(userThreshold, Math.min(90, userThreshold + 10));
+}
+function oneMinGate(input) {
+  // input: {on, hasData, q, threshold, dir, verdict1m, choppy, breakoutBlock, newsMin}
+  // verdict1m: 'UP' | 'DOWN' | 'WAIT' | null (1-minute expiry verdict row)
+  const eff = oneMinThreshold(input.threshold);
+  if (!input.on) return { pass: true, effThreshold: input.threshold, reason: '' };
+  const fail = reason => ({ pass: false, effThreshold: eff, reason });
+  if (!input.hasData) return fail('১ মিনিট মোড: ক্যান্ডেল ডেটা নেই — এই পেয়ারে ১ মিনিটের রায় দেওয়া যাচ্ছে না, এই candle ছেড়ে দাও।');
+  if (input.newsMin != null && Math.abs(input.newsMin) <= 5)
+    return fail('১ মিনিট মোড: HIGH নিউজ কাছাকাছি — এই candle ছেড়ে দাও।');
+  if (input.breakoutBlock)
+    return fail('১ মিনিট মোড: breakout confirm হয়নি — এই candle ছেড়ে দাও।');
+  if (input.choppy)
+    return fail('১ মিনিট মোড: মার্কেট choppy, ট্রেন্ড পরিষ্কার না — এই candle ছেড়ে দাও।');
+  if (input.q < eff)
+    return fail('১ মিনিট মোড: candle যথেষ্ট শক্ত না — স্কোর ' + input.q + ', এই মোডে লাগবে ' + eff + '+। এই candle ছেড়ে দাও।');
+  const want = input.dir === 'CALL' ? 'UP' : 'DOWN';
+  if (input.verdict1m == null)
+    return fail('১ মিনিট মোড: ১ মিনিটের রায় এখনো আসেনি — ডেটা আসা পর্যন্ত এই candle ছেড়ে দাও।');
+  if (input.verdict1m === 'WAIT')
+    return fail('১ মিনিট মোড: ১ মিনিটের রায় "অপেক্ষা" — জোর কম, এই candle ছেড়ে দাও।');
+  if (input.verdict1m !== want)
+    return fail('১ মিনিট মোড: ১ মিনিটের রায় উল্টো দিকে (' + (input.verdict1m === 'UP' ? 'UP' : 'DOWN') + ') — এই candle ছেড়ে দাও।');
+  return { pass: true, effThreshold: eff, reason: 'সব ফিল্টার পাস — স্কোর ' + input.q + ' (' + eff + '+ লাগত), ১ মিনিটের রায়ও একই দিকে।' };
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Object.assign(module.exports || {}, { oneMinThreshold, oneMinGate });
+}
+// ONE_MIN_PURE_END
+
+/* Current 1-minute expiry verdict ('UP'/'DOWN'/'WAIT'/null) for the
+   selected pair, from the same horizons the expiry panel uses. */
+function verdict1mFor(label, mainCandles) {
+  const c1 = (tf === '1' && mainCandles && mainCandles.length >= 30)
+    ? mainCandles
+    : (expCache.label === label ? expCache.c1 : null);
+  const c5 = expCache.label === label ? expCache.c5 : null;
+  const h1 = expiryHorizon(c1), h5 = expiryHorizon(c5);
+  if (!h1 && !h5) return null;
+  let delta = null;
+  if (activeOtc < 0 && PAIRS[active].engine === 'binance' && typeof orderFlowDeltaBias === 'function') {
+    delta = orderFlowDeltaBias(PAIRS[active].bin);
+  }
+  const rows = expiryVerdicts({ hasData: true, h1, h5, newsMin: newsProximity(), delta });
+  return rows[0].verdict;
+}
+
+/* Live status line for 1-Minute Mode: candle-close countdown (entry
+   timing) + trade/skip verdict for this candle. Updated every second
+   from tickEarly; the verdict itself is set by updateSignal. */
+let oneMinState = { pass: false, dir: null, reason: 'ডেটা আসছে…' };
+function bnDigits(n) { return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]); }
+function renderOneMinStatus() {
+  const el = $('oneMinStatus');
+  if (!el) return;
+  if (!oneMinMode) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const remainMs = 60000 - (Date.now() % 60000);
+  const s = Math.floor(remainMs / 1000);
+  const cd = bnDigits(String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'));
+  const go = oneMinState.pass;
+  el.className = 'onemin-status ' + (go ? 'go' : 'skip');
+  el.innerHTML = '⏱️ <b>১ মিনিট মোড</b> · এই candle শেষ হতে বাকি: <b>' + cd + '</b> · ' +
+    (go
+      ? '✅ <b>ট্রেড করা যায়</b> — ' + (oneMinState.dir === 'CALL' ? '▲ UP · CALL' : '▼ DOWN · PUT') + ' (expiry ১ মিনিট)'
+      : '🚫 <b>ছেড়ে দাও</b>') +
+    '<small>' + oneMinState.reason + ' ১ মিনিটে নয়েজ বেশি — এই মোডে শুধু সেরা candle-এ আলো জ্বলবে।</small>';
+}
+function toggleOneMinMode() {
+  oneMinMode = !oneMinMode;
+  try { localStorage.setItem('tradepulse_1min_mode', oneMinMode ? 'on' : 'off'); } catch (e) {}
+  const b = $('oneMinBtn');
+  if (b) {
+    b.textContent = oneMinMode ? '⏱️ ১ মিনিট মোড: চালু' : '⏱️ ১ মিনিট মোড: বন্ধ';
+    b.classList.toggle('onemin-on', oneMinMode);
+  }
+  const hn = $('heroNote');
+  if (hn) hn.textContent = oneMinMode
+    ? '⏱️ ১ মিনিট মোড চালু — ফিল্টার এখন কড়া: স্কোর ' + oneMinThreshold(qualityThreshold) + '+ আর ১ মিনিটের রায় একই দিকে হলেই বাটনে আলো জ্বলবে। বাকি candle ছেড়ে দাও।'
+    : '১ মিনিট মোড বন্ধ — আগের নিয়মে সিগন্যাল আসবে।';
+  renderOneMinStatus();
+  refreshEngine(); // re-evaluate the current candle under the new rule right away
+}
 function setWaiting(note) {
   const box = $('signalBox');
   box.className = 'signal wait';
@@ -906,6 +1001,8 @@ function setWaiting(note) {
   const hn = $('heroNote'); if (hn) hn.textContent = note || 'লাইভ ডেটা আসছে…';
   const hw = $('heroNewsWarn'); if (hw) hw.classList.remove('show');
   heroFacts('—', null, null, null);
+  oneMinState = { pass: false, dir: null, reason: note || 'ডেটা আসছে…' };
+  renderOneMinStatus();
 }
 function heroFacts(regimeLabel, pat, newsMin, proxy) {
   const hr = $('heroRegime'); if (hr) hr.textContent = regimeLabel || '—';
@@ -986,8 +1083,18 @@ function updateSignal(c, source) {
   // unconfirmed/failed breakout (never chase the breakout candle itself).
   const choppyBlock = regime.choppy;
   const breakoutBlock = proxy.breakoutBlock;
-  if (q < qualityThreshold || choppyBlock || breakoutBlock) {
-    const why = breakoutBlock
+  // ১ মিনিট মোড: stricter gate on top — lamp only lights for the best candles
+  const gate = oneMinGate({
+    on: oneMinMode, hasData: true, q, threshold: qualityThreshold, dir,
+    verdict1m: oneMinMode ? verdict1mFor(label, c) : null,
+    choppy: choppyBlock, breakoutBlock, newsMin
+  });
+  oneMinState = { pass: oneMinMode && gate.pass, dir, reason: gate.reason };
+  renderOneMinStatus();
+  if (q < qualityThreshold || choppyBlock || breakoutBlock || (oneMinMode && !gate.pass)) {
+    const why = (oneMinMode && !gate.pass && q >= qualityThreshold && !choppyBlock && !breakoutBlock)
+      ? gate.reason + ' স্কোর ' + q + '।'
+      : breakoutBlock
       ? (proxy.breakout.state === 'unconfirmed'
           ? 'Breakout confirm হয়নি — এই ক্যান্ডেলেই সিগন্যাল দেওয়া হবে না। পরের ক্যান্ডেল লেভেলের বাইরে close/hold করলে তবেই সিগন্যাল আসবে। স্কোর ' + q + '।'
           : 'Breakout confirm হয়নি — দাম লেভেলের ভিতরে ফিরে এসেছে, তাই ' + proxy.breakout.dir + ' সিগন্যাল আটকানো হয়েছে। অপেক্ষা করো। স্কোর ' + q + '।')
@@ -1004,7 +1111,7 @@ function updateSignal(c, source) {
     $('sigNote').textContent = why;
     setSignalGlow('wait', q);
     const hb = $('heroBig'); if (hb) { hb.className = 'hero-big wait'; hb.textContent = 'সিগন্যাল নেই'; }
-    const hs = $('heroSub'); if (hs) hs.textContent = breakoutBlock ? 'breakout confirm হয়নি — অপেক্ষা' : 'স্কোর কম / মার্কেট choppy — অপেক্ষা করো';
+    const hs = $('heroSub'); if (hs) hs.textContent = (oneMinMode && !gate.pass) ? '⏱️ ১ মিনিট মোড: এই candle ছেড়ে দাও' : breakoutBlock ? 'breakout confirm হয়নি — অপেক্ষা' : 'স্কোর কম / মার্কেট choppy — অপেক্ষা করো';
     const he = $('heroExp'); if (he) he.style.display = 'none';
     const hn = $('heroNote'); if (hn) hn.textContent = why + ' ' + qReasons.join(' · ');
     $('reasonList').innerHTML = qReasons.map(r => `<div>• ${r}</div>`).join('') || '—';
@@ -1071,6 +1178,8 @@ function showTvSignalNote() {
   const hq = $('heroQuality'); if (hq) { hq.textContent = '—'; hq.className = 'num low'; }
   const hn = $('heroNote'); if (hn) hn.textContent = 'OTC key বসালে এই পেয়ারের আসল OTC ক্যান্ডেল থেকে সিগন্যাল আসবে। এখন যা দেখছো তা আসল মার্কেটের রেফারেন্স।';
   heroFacts('—', null, newsProximity());
+  oneMinState = { pass: false, dir: null, reason: '১ মিনিট মোড: এই পেয়ারে ক্যান্ডেল ডেটা নেই — BTC/ETH বেছে নাও বা OTC key বসাও, এই candle ছেড়ে দাও।' };
+  renderOneMinStatus();
 }
 async function refreshEngine() {
   if (activeOtc >= 0) { fetchOtc(); return; }
@@ -1432,6 +1541,7 @@ function tickEarly() {
   if (cd) cd.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   const tfNote = $('heroTfNote');
   if (tfNote) tfNote.textContent = (tf === '60' ? '১ ঘণ্টা' : tf + ' মিনিট') + 'র ক্যান্ডেল';
+  if (oneMinMode) renderOneMinStatus(); // live 1m candle-close countdown
   if (!earlyAlertOn) return;
   if (!candles.length || candles.length < 30) return;
   if (activeOtc < 0 && PAIRS[active].engine !== 'binance') return; // no candle data on reference pairs
@@ -1451,6 +1561,15 @@ function tickEarly() {
   const regime = classifyRegime(candles, a);
   if (regime.choppy) return; // choppy market — hold the alert
   const label = activeOtc >= 0 ? OTC_PAIRS[activeOtc].label : PAIRS[active].sym;
+  if (oneMinMode) {
+    // ১ মিনিট মোড: early + voice alert only when the stricter gate passes
+    const gate = oneMinGate({
+      on: true, hasData: true, q, threshold: qualityThreshold, dir,
+      verdict1m: verdict1mFor(label, candles),
+      choppy: regime.choppy, breakoutBlock: proxy.breakoutBlock, newsMin: newsProximity()
+    });
+    if (!gate.pass) return;
+  }
   const exp = suggestExpiry();
   beep();
   const box = $('signalBox');
@@ -1849,6 +1968,8 @@ $('soundBtn').textContent = soundOn ? '🔔 সাউন্ড অন' : '🔇 �
 const _thr = $('scoreThreshold'); if (_thr) _thr.value = qualityThreshold;
 const _thv = $('scoreThresholdVal'); if (_thv) _thv.textContent = qualityThreshold;
 const _eab = $('earlyAlertBtn'); if (_eab) _eab.textContent = earlyAlertOn ? '⏰ আগাম অ্যালার্ট: চালু' : '⏰ আগাম অ্যালার্ট: বন্ধ';
+const _omb = $('oneMinBtn'); if (_omb) { _omb.textContent = oneMinMode ? '⏱️ ১ মিনিট মোড: চালু' : '⏱️ ১ মিনিট মোড: বন্ধ'; _omb.classList.toggle('onemin-on', oneMinMode); }
+renderOneMinStatus();
 const _mm = lsGet('tradepulse_mm', null);
 if (_mm) { if ($('mmBalance')) $('mmBalance').value = _mm.bal; if ($('mmRisk')) $('mmRisk').value = _mm.risk; }
 renderPairs(); renderOtcGrid(); renderOtcKeyState(); updateHeader(); tickClock(); loadTV(); loadCalendar();
