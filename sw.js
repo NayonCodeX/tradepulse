@@ -4,7 +4,7 @@
    gold-api, OTCharts, ForexFactory) is NEVER cached — it always comes
    from the network, and the page shows its offline fallbacks when it can't. */
 const CACHE = 'tradepulse-v8';
-const SHELL = ['index.html', 'app.js', 'orderflow.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const SHELL = ['index.html', 'app.js', 'features.js', 'orderflow.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
