@@ -1783,6 +1783,7 @@ function delJournal(i) {
   j.splice(i, 1);
   saveJournal(j);
   renderJournal(); renderLossGuard(false);
+if (typeof initTheme === 'function') initTheme();
 }
 function renderJournal() {
   const j = loadJournal();

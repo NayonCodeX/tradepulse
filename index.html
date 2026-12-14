@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0a0f1e">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.json">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tradepulse_theme')==='light'?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 <style>
   /* ============================================================
      TradePulse premium UI — clean dark-navy trading terminal look
@@ -697,6 +698,68 @@
   .onemin-status small { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.6; }
   .onemin-status.go { background: rgba(0,214,143,.12); border: 1.5px solid rgba(0,214,143,.65); color: #b8ffe4; box-shadow: 0 0 24px rgba(0,214,143,.35); }
   .onemin-status.skip { background: var(--gold-soft); border: 1.5px solid rgba(255,176,32,.55); color: #ffd88a; }
+
+  /* ---------- Six features: chart / compare / pattern / daily ---------- */
+  .tp-panel-title { font-size: 16px; font-weight: 800; margin: 16px 0 8px; }
+  .tp-panel-title small { font-weight: 600; color: var(--muted); font-size: 13px; }
+  .sig-chart { width: 100%; height: auto; color: var(--muted); display: block; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 6px; }
+  .chart-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .cmp-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; font-weight: 800; }
+  .cmp-controls select { background: var(--inset); border: 1px solid var(--border2); color: var(--text); border-radius: 12px; padding: 11px 13px; font-size: 15px; font-weight: 700; }
+  .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cmp-card { background: var(--inset); border: 1.5px solid var(--border); border-radius: 16px; padding: 16px; }
+  .cmp-card.winner { border-color: rgba(255,176,32,.75); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+  .cmp-pair { font-size: 19px; font-weight: 900; }
+  .cmp-best { font-size: 13px; color: var(--gold); }
+  .cmp-dir { font-size: 24px; font-weight: 900; margin: 4px 0 10px; }
+  .cmp-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+  .cmp-row b { color: var(--text); }
+  .cmp-verdict { margin-top: 12px; font-size: 15.5px; font-weight: 800; line-height: 1.65; }
+  .cmp-verdict small { display: block; font-weight: 600; color: var(--muted); font-size: 13px; }
+  .pattern-card { display: flex; gap: 16px; align-items: center; margin-top: 12px; background: var(--inset); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+  .pattern-svg { width: 84px; height: auto; flex: none; }
+  .pattern-name { font-size: 18px; font-weight: 900; }
+  .pattern-name small { color: var(--muted); font-weight: 700; }
+  .pattern-meaning { font-size: 15px; font-weight: 700; margin: 3px 0 5px; line-height: 1.65; }
+  .pattern-empty { font-size: 14.5px; font-weight: 700; color: var(--muted); }
+  .daily-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 6px; }
+  #copySignalBtn:disabled { opacity: .55; cursor: not-allowed; }
+  @media (max-width: 560px) { .cmp-grid { grid-template-columns: 1fr; } .pattern-card { flex-direction: column; text-align: center; } }
+
+  /* ---------- Light theme (premium, readable; glow stays clear) ---------- */
+  html[data-theme="light"] {
+    --bg: #eef2fa; --bg2: #e3ebf9;
+    --card: #ffffff; --card2: #f2f6fd; --inset: #eef3fb;
+    --border: rgba(30,58,120,.14); --border2: rgba(30,58,120,.28);
+    --green: #00996a; --green2: #00b377; --green-soft: rgba(0,153,106,.12);
+    --red: #e0244a; --red-soft: rgba(224,36,74,.10);
+    --blue: #2563eb; --cyan: #0284c7; --gold: #b97a00; --gold-soft: rgba(185,122,0,.12);
+    --text: #14213d; --muted: #4c5d80; --muted2: #71829f;
+    --shadow: 0 14px 36px rgba(30,58,120,.16);
+    --shadow-sm: 0 6px 18px rgba(30,58,120,.12);
+  }
+  html[data-theme="light"] body {
+    background:
+      radial-gradient(1000px 520px at 12% -12%, rgba(59,130,246,.16), transparent 60%),
+      radial-gradient(900px 520px at 92% -6%, rgba(0,180,120,.12), transparent 60%),
+      linear-gradient(180deg, var(--bg2), var(--bg) 340px);
+  }
+  html[data-theme="light"] .topbar { background: rgba(255,255,255,.86); }
+  html[data-theme="light"] .logo, html[data-theme="light"] .clock .time { color: #0d1b33; }
+  html[data-theme="light"] .icon-btn:hover { background: #e2ebfa; }
+  html[data-theme="light"] ::-webkit-scrollbar-track { background: var(--bg); }
+  html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #b9c9e4; border-color: var(--bg); }
+  html[data-theme="light"] .hero-card { background: linear-gradient(165deg, #ffffff, var(--card2) 55%); }
+  html[data-theme="light"] .hero-card.buy { box-shadow: 0 18px 44px rgba(0,153,106,.28), var(--shadow); }
+  html[data-theme="light"] .hero-card.sell { box-shadow: 0 18px 44px rgba(224,36,74,.26), var(--shadow); }
+  html[data-theme="light"] select, html[data-theme="light"] input {
+    background: #ffffff !important; color: #14213d !important; border-color: rgba(30,58,120,.30) !important;
+  }
+  html[data-theme="light"] .onemin-status.go { color: #065f46; }
+  html[data-theme="light"] .onemin-status.skip { color: #8a5c00; }
+  html[data-theme="light"] .lg-warn.red { color: #9f1239; }
+  html[data-theme="light"] .cmp-card.winner { box-shadow: 0 0 26px rgba(217,150,0,.35); }
 </style>
 </head>
 <body>
@@ -704,6 +767,7 @@
   <div class="logo">Trade<span>Pulse</span><small>QUOTEX BINARY ANALYZER</small></div>
   <span class="badge-live">LIVE</span>
   <button class="icon-btn" id="soundBtn" title="সাউন্ড অন/অফ" onclick="toggleSound()">🔔 সাউন্ড অন</button>
+  <button class="icon-btn" id="themeBtn" title="ডার্ক/লাইট থিম" onclick="toggleTheme()">☀️ লাইট থিম</button>
   <div class="clock"><div class="time" id="clock">--:--:--</div><div class="date" id="dateline">ঢাকা, বাংলাদেশ</div></div>
   <div class="market-status open" id="mktStatus">● FOREX খোলা</div>
 </div>
@@ -731,6 +795,7 @@
         <button class="btn" id="earlyAlertBtn" onclick="toggleEarlyAlert()" style="margin-top:8px;padding:8px 14px;font-size:13px">⏰ আগাম অ্যালার্ট: চালু</button>
         <button class="btn" id="voiceBtn" onclick="toggleVoice()" style="margin-top:8px;padding:8px 14px;font-size:13px">🔊 ভয়েস অ্যালার্ট: বন্ধ</button>
         <button class="btn" id="oneMinBtn" onclick="toggleOneMinMode()" style="margin-top:8px;padding:8px 14px;font-size:13px">⏱️ ১ মিনিট মোড: বন্ধ</button>
+        <button class="btn" id="copySignalBtn" onclick="copySignal()" disabled style="margin-top:8px;padding:8px 14px;font-size:13px">📋 সিগন্যাল এলে কপি করা যাবে</button>
         <div style="font-size:11.5px;color:#93a2c0;margin-top:7px;line-height:1.55">১ মিনিট মোড চালু করলে ফিল্টার কড়া হবে — শুধু সেরা candle-এ আলো জ্বলবে, বাকিগুলো ছেড়ে দিতে বলবে।</div>
         <div style="font-size:11.5px;color:#93a2c0;margin-top:7px;line-height:1.55">ভয়েস চালু থাকলে শক্তিশালী সিগন্যাল বাংলায় বলে দেবে — পেজটা খোলা রাখতে হবে।</div>
       </div>
@@ -806,6 +871,7 @@
       <div style="font-size:12px;color:#93a2c0;margin-top:6px">OTC ক্যান্ডেল (OTCharts) — এই চার্টেই ইঞ্জিন অ্যানালাইসিস করে</div>
     </div>
     <div class="pattern-chip" id="patternChip">🕯️ প্যাটার্ন: ডেটা আসছে…</div>
+    <div class="pattern-card" id="patternCard"><div class="pattern-empty">🕯️ এখন স্পষ্ট প্যাটার্ন নেই — প্যাটার্ন এলে ছবিসহ এখানে দেখা যাবে।</div></div>
     <div class="conf" id="confPanel">
       <h3 style="margin-top:16px">🔀 মাল্টি-টাইমফ্রেম কনফ্লুয়েন্স</h3>
       <div class="conf-verdict wait" id="confVerdict">হিসাব হচ্ছে…</div>
@@ -932,6 +998,18 @@
     </div>
   </details>
 
+  <!-- Pair comparison -->
+  <details class="section" id="secCompare">
+    <summary>⚖️ পেয়ার তুলনা <small>— দুটো পেয়ার পাশাপাশি, কোনটা ভালো এক নজরে</small><span class="chev">▼</span></summary>
+    <div class="body">
+      <div class="cmp-controls">
+        <span>পেয়ার ১:</span><select id="cmpA" onchange="renderCompare()"></select>
+        <span>পেয়ার ২:</span><select id="cmpB" onchange="renderCompare()"></select>
+      </div>
+      <div id="cmpResult"><div class="note">⚖️ স্ক্যান শেষ হলে এখানে দুটো পেয়ারের তুলনা দেখা যাবে — শুধু লাইভ ডেটা আছে এমন পেয়ারই আসবে।</div></div>
+    </div>
+  </details>
+
   <!-- Signal history -->
   <details class="section" id="secHistory">
     <summary>📜 সিগন্যাল হিস্ট্রি <small>— আগের সিগন্যালগুলো কতটা ঠিক ছিল (৫ মিনিট পর যাচাই)</small><span class="chev">▼</span></summary>
@@ -943,6 +1021,7 @@
       </div>
       <div class="note" style="margin-top:6px">প্রতিটা সিগন্যাল তার expiry সময় শেষে প্রাইস দেখে WIN/LOSS যাচাই হয়। ওই সময়ে প্রাইস না পেলে "যাচাই হয়নি" লেখা থাকে — ফলাফল বানানো হয় না। এটা শুধু <b>আগের</b> সিগন্যালের হিসাব — ভবিষ্যতের সঠিকতার গ্যারান্টি না। হিস্ট্রি শুধু তোমার নিজের ডিভাইসে থাকে।</div>
       <div id="accReport"></div>
+      <div id="sigChart"></div>
       <div id="pairWinRate" style="margin-top:12px"></div>
       <div id="histList" style="margin-top:10px"><div class="note">এখনো কোনো সিগন্যাল লগ হয়নি।</div></div>
     </div>
@@ -1033,6 +1112,7 @@
         </select>
         <button class="btn" onclick="addJournal()">ট্রেড যোগ করো</button>
       </div>
+      <div id="dailySummary"></div>
       <div id="jSummary" style="margin-top:14px;font-size:15px;font-weight:800"></div>
       <div class="note" style="margin-top:4px">লাভ/লস হিসাব ৮০% পেআউট ধরে আনুমানিক (WIN হলে +৮০%, LOSS হলে −১০০%)। জার্নাল শুধু তোমার নিজের ডিভাইসে থাকে — কোথাও পাঠানো হয় না।</div>
       <div id="jList" style="margin-top:10px"></div>
