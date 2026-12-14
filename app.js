@@ -171,6 +171,7 @@ function renderKeyCta() {
   }
 }
 function openOtcSettings() {
+  if (typeof switchTab === 'function') switchTab('more');
   const s = $('secOtc');
   if (s) { s.open = true; s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   const k = $('otcKey'); if (k) k.focus();
@@ -1787,15 +1788,18 @@ async function runBacktest() {
 function loadJournal() { return lsGet('tradepulse_journal', []); }
 function saveJournal(j) { lsSet('tradepulse_journal', j); }
 function fillJournalPairs() {
-  const sel = $('jPair');
-  if (!sel) return;
-  sel.innerHTML = [...PAIRS.map(p => p.sym), ...OTC_PAIRS.map(o => o.label)].map(s => `<option value="${s}">${s}</option>`).join('');
+  const list = $('jPairList');
+  if (!list) return;
+  list.innerHTML = [...PAIRS.map(p => p.sym), ...OTC_PAIRS.map(o => o.label)].map(s => `<option value="${s}"></option>`).join('');
 }
-function addJournal() {
+function addJournal(res) {
   const amt = parseFloat($('jAmt').value);
   if (!amt || amt <= 0) { alert('অ্যামাউন্ট বসাও (যেমন 5)।'); return; }
+  const pair = ($('jPair').value || '').trim();
+  if (!pair) { alert('মার্কেটের নাম বসাও (যেমন EUR/USD)।'); return; }
   const j = loadJournal();
-  j.unshift({ t: Date.now(), pair: $('jPair').value, dir: $('jDir').value, exp: $('jExp').value, amt, res: $('jRes').value });
+  j.unshift({ t: Date.now(), pair, dir: $('jDir').value, exp: $('jExp').value, amt,
+    res: res === 'LOSS' ? 'LOSS' : 'WIN', mkt: $('jMkt') ? $('jMkt').value : '' });
   saveJournal(j);
   $('jAmt').value = '';
   renderJournal(); renderLossGuard(true);
@@ -1810,6 +1814,8 @@ if (typeof initTheme === 'function') initTheme();
 function renderJournal() {
   const j = loadJournal();
   const sum = $('jSummary');
+  if (typeof renderDailySummary === 'function') renderDailySummary();
+  if (typeof renderMyTrades === 'function') renderMyTrades();
   if (!j.length) {
     sum.textContent = 'এখনো কোনো ট্রেড লেখা হয়নি।';
     $('jList').innerHTML = '';
@@ -1820,18 +1826,18 @@ function renderJournal() {
   const loss = j.filter(x => x.res === 'LOSS').reduce((a, x) => a + x.amt, 0);
   const net = profit - loss;
   sum.innerHTML = `মোট ট্রেড: ${j.length} · উইন রেট: ${Math.round((wins / j.length) * 100)}% (${wins} WIN / ${j.length - wins} LOSS) · নেট: <span class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}$${net.toFixed(2)}</span>`;
-  $('jList').innerHTML = j.map((x, i) => `<div class="hist-row"><span class="t">${dhakaDateTime(x.t)}</span><b>${x.pair}</b>
+  $('jList').innerHTML = j.map((x, i) => `<div class="hist-row"><span class="t">${dhakaDateTime(x.t)}</span><b>${x.pair}</b>${x.mkt ? `<span class="win-badge pend">${x.mkt}</span>` : ''}
     <span class="${x.dir === 'CALL' ? 'up' : 'down'}" style="font-weight:800">${x.dir === 'CALL' ? '▲ CALL' : '▼ PUT'}</span>
     <span>${x.exp} মিনিট</span><span>$${x.amt}</span>
     <span class="win-badge ${x.res === 'WIN' ? 'win' : 'loss'}">${x.res === 'WIN' ? 'WIN ✅' : 'LOSS ❌'}</span>
     <button style="margin-left:auto;background:none;border:none;color:#ff4565;cursor:pointer;font-size:15px" onclick="delJournal(${i})" title="মুছে ফেলো">✕</button></div>`).join('');
 }
-function clearJournal() { if (confirm('জার্নালের সব ট্রেড মুছে যাবে — নিশ্চিত?')) { saveJournal([]); renderJournal(); renderLossGuard(false); } }
+function clearJournal() { if (confirm('আমার ট্রেডের সব হিসাব মুছে যাবে — নিশ্চিত?')) { saveJournal([]); renderJournal(); renderLossGuard(false); } }
 function exportJournalCSV() {
   const j = loadJournal();
-  if (!j.length) { alert('জার্নাল খালি — আগে ট্রেড যোগ করো।'); return; }
-  downloadCSV('tradepulse-trade-journal.csv', [['Time (Dhaka)', 'Pair', 'Direction', 'Expiry (min)', 'Amount ($)', 'Result'],
-    ...j.map(x => [new Date(x.t).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }), x.pair, x.dir, x.exp, x.amt, x.res])]);
+  if (!j.length) { alert('এখনো কোনো ট্রেড নেই — আগে ট্রেড যোগ করো।'); return; }
+  downloadCSV('tradepulse-my-trades.csv', [['Time (Dhaka)', 'Pair', 'Market', 'Direction', 'Expiry (min)', 'Amount ($)', 'Result'],
+    ...j.map(x => [new Date(x.t).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }), x.pair, x.mkt || '', x.dir, x.exp, x.amt, x.res])]);
 }
 
 /* ================= Market news (impact panel) ================= */
@@ -2001,6 +2007,7 @@ const _oab = $('overlapAlertBtn'); if (_oab) _oab.textContent = overlapAlertOn ?
 const _lg = lsGet('tradepulse_loss_limit', null);
 if (_lg) { if ($('lgLimitAmt') && _lg.amt) $('lgLimitAmt').value = _lg.amt; if ($('lgLimitPct') && _lg.pct) $('lgLimitPct').value = _lg.pct; }
 renderLossGuard(false);
+if (typeof initTabs === 'function') initTabs();
 setTimeout(scanAll, 4000); // first top-3 scan shortly after load
 refreshEngine(); computeConfluence(); renderPattern(); renderHistory(); renderJournal(); fillJournalPairs(); renderHeatmap(); renderRanking(false);
 fetchFx(); fetchGold(); fetchCryptoPrices(); fetchOtc(); fetchNewsImpact(); fetchOrderFlow(true); refreshExpiryPanel();

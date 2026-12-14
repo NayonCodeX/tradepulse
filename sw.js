@@ -3,7 +3,7 @@
    internet. Live market data (TradingView, Binance, exchangerate-api,
    gold-api, OTCharts, ForexFactory) is NEVER cached — it always comes
    from the network, and the page shows its offline fallbacks when it can't. */
-const CACHE = 'tradepulse-v11';
+const CACHE = 'tradepulse-v12';
 const SHELL = ['index.html', 'app.js', 'features.js', 'orderflow.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -768,6 +768,40 @@
   html[data-theme="light"] .best-market.none { color: #8a5c00; }
   html[data-theme="light"] .lg-warn.red { color: #9f1239; }
   html[data-theme="light"] .cmp-card.winner { box-shadow: 0 0 26px rgba(217,150,0,.35); }
+
+  /* ---------- Bottom tab navigation (sections) ---------- */
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .tab-page { display: none; }
+  .tab-page.active { display: block; animation: tpRise .35s ease both; }
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    display: flex; justify-content: space-around; align-items: stretch;
+    background: rgba(10,15,30,.92);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border2);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -10px 30px rgba(2,6,18,.45);
+  }
+  html[data-theme="light"] .bottom-nav { background: rgba(255,255,255,.94); box-shadow: 0 -10px 30px rgba(30,58,120,.18); }
+  .bottom-nav button {
+    flex: 1 1 0; max-width: 180px; background: none; border: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 7px 2px 5px; border-radius: 14px; color: var(--muted);
+    font-size: 12.5px; font-weight: 800; line-height: 1.25;
+  }
+  .bottom-nav button .ic { font-size: 21px; line-height: 1.1; }
+  .bottom-nav button.active { color: var(--green); background: var(--green-soft); }
+  .bottom-nav button:active { transform: scale(.96); }
+  .tab-card {
+    background: linear-gradient(180deg, var(--card2), var(--card));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 16px; box-shadow: var(--shadow-sm); padding: 19px 22px;
+  }
+  .btn.mt-win { background: linear-gradient(135deg, var(--green2), var(--green)); color: #04241a; font-weight: 900; }
+  .btn.mt-loss { background: linear-gradient(135deg, #d92b4b, var(--red)); color: #fff; font-weight: 900; }
+  @media (prefers-reduced-motion: reduce) {
+    .tab-page.active { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -781,7 +815,7 @@
 </div>
 
 <div id="alertBanner"><div class="inner"><span>🔔</span><span id="alertText"></span><button class="x" onclick="hideAlert()">✕</button></div></div>
-
+<div class="tab-page active" id="tab-home" data-tab="home">
 <!-- Signal hero: the trading view — big signal, quality, countdown, early alert -->
 <div class="hero">
   <div class="hero-card wait" id="heroCard">
@@ -822,7 +856,6 @@
     <div class="hero-note" id="heroNote">ক্যান্ডেল শেষের ১৫ সেকেন্ড আগে আগাম সিগন্যাল আসবে — সাউন্ডসহ। স্কোর ৬৫-এর নিচে গেলে সিগন্যাল লুকানো থাকে।</div>
   </div>
 </div>
-
 <!-- Real market vs OTC schedule (Dhaka time) -->
 <div class="mkt-wrap">
   <div class="mkt-card">
@@ -841,7 +874,6 @@
     <div class="overlap-row"><span id="overlapInfo">🔥 সেরা সময় (London+New York overlap) হিসাব হচ্ছে…</span><button class="btn" id="overlapAlertBtn" onclick="toggleOverlapAlert()" style="padding:7px 14px;font-size:13px;margin-left:auto">🔔 Overlap অ্যালার্ট: চালু</button></div>
   </div>
 </div>
-
 <!-- Expiry-direction verdicts: plain per-expiry direction rows -->
 <div class="exp-wrap">
   <div class="exp-card">
@@ -856,7 +888,9 @@
     </div>
   </div>
 </div>
+</div>
 
+<div class="tab-page" id="tab-scan" data-tab="scan">
 <div class="layout">
   <!-- Left: OTC pairs only (Quotex) -->
   <div class="panel panel-pairs">
@@ -926,9 +960,8 @@
     <div class="src-line">অটো রিফ্রেশ: OTC ৬০ সেকেন্ড • ক্রিপ্টো ৩০ সেকেন্ড • শেষ আপডেট: <b id="lastUpd">—</b></div>
   </div>
 </div>
-
 <div class="sections">
-  <!-- Real crypto order flow (Binance spot aggTrades) -->
+<!-- Real crypto order flow (Binance spot aggTrades) -->
   <details class="section" id="secOrderFlow" open>
     <summary>🌊 ক্রিপ্টো অর্ডার ফ্লো — আসল অর্ডার ফ্লো <small>— Binance spot-এর আসল buy/sell চাপ, প্রতি মিনিটে delta</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -981,8 +1014,7 @@
       </div>
     </div>
   </details>
-
-  <!-- Screener -->
+<!-- Screener -->
   <details class="section" id="secScreener">
     <summary>🔎 পেয়ার স্ক্রিনার <small>— সব পেয়ার একসাথে স্ক্যান করে শক্তিশালী সিগন্যাল খুঁজে বের করো</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -993,8 +1025,7 @@
       <div class="note" style="margin-top:10px">উপরে সেরা ৩টা সিগন্যাল — শুধু কোয়ালিটি স্কোর থ্রেশহোল্ড পেরোলে, মার্কেট choppy না হলে আর বড় নিউজ কাছাকাছি না থাকলে। কোনোটাই না মিললে "ভালো সিগন্যাল নেই" বলবে — জোর করে সিগন্যাল বানানো হয় না। স্ক্যান ৫ মিনিটের টাইমফ্রেমে হয়, প্রতি ২ মিনিটে নিজে নিজে আপডেট হয়। শুধু লাইভ ক্যান্ডেল আছে এমন পেয়ার (OTC key থাকলে OTC + ক্রিপ্টো) স্ক্যান হয়। সারিতে ট্যাপ করলে সেই পেয়ার খুলবে।</div>
     </div>
   </details>
-
-  <!-- Best pair ranking (live, OTC) -->
+<!-- Best pair ranking (live, OTC) -->
   <details class="section" id="secRank">
     <summary>🏆 সেরা পেয়ার এখন <small>— এই মুহূর্তে সবচেয়ে ভালো স্কোরের OTC পেয়ার</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -1006,8 +1037,7 @@
       <table class="clean"><thead><tr><th>#</th><th>পেয়ার</th><th>সিগন্যাল</th><th>স্কোর</th><th>RSI</th></tr></thead><tbody id="rankBody"><tr><td colspan="5" style="color:#93a2c0">র‍্যাঙ্কিং আসছে…</td></tr></tbody></table>
     </div>
   </details>
-
-  <!-- Pair comparison -->
+<!-- Pair comparison -->
   <details class="section" id="secCompare">
     <summary>⚖️ পেয়ার তুলনা <small>— দুটো পেয়ার পাশাপাশি, কোনটা ভালো এক নজরে</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -1018,8 +1048,25 @@
       <div id="cmpResult"><div class="note">⚖️ স্ক্যান শেষ হলে এখানে দুটো পেয়ারের তুলনা দেখা যাবে — শুধু লাইভ ডেটা আছে এমন পেয়ারই আসবে।</div></div>
     </div>
   </details>
+<!-- Currency strength + RSI heatmap -->
+  <details class="section" id="secStrength">
+    <summary>💪 কারেন্সি স্ট্রেংথ + RSI হিটম্যাপ <small>— কোন কারেন্সি শক্তিশালী, কোথায় ওভারবট/ওভারসোল্ড</small><span class="chev">▼</span></summary>
+    <div class="body">
+      <div style="font-size:14px;font-weight:800" id="strengthCallout">কারেন্সি ডেটা আসছে…</div>
+      <div id="strengthBars" style="margin-top:12px"></div>
+      <div class="note" style="margin-top:8px">স্ট্রেংথ = এই সেশনে পেজ খোলার পর থেকে প্রতিটা কারেন্সির আপেক্ষিক পরিবর্তন (exchangerate-api লাইভ রেট থেকে)। সবচেয়ে শক্তিশালী কারেন্সি দিয়ে পেয়ার খুঁজলে সিগন্যাল ভালো হয়।</div>
+      <h3 style="margin-top:20px">🔥 RSI হিটম্যাপ — ওভারবট / ওভারসোল্ড</h3>
+      <table class="clean"><thead><tr><th>পেয়ার</th><th>RSI (14)</th><th>অবস্থা</th></tr></thead><tbody id="heatBody"><tr><td colspan="3" style="color:#93a2c0">RSI ডেটা আসছে…</td></tr></tbody></table>
+      <div class="note" style="margin-top:8px">লাল = ওভারবট (RSI ≥ 70), সবুজ = ওভারসোল্ড (RSI ≤ 30)। শুধু লাইভ ক্যান্ডেল আছে এমন পেয়ার (OTC + ক্রিপ্টো) এখানে আসে — রেফারেন্স পেয়ারে ক্যান্ডেল ডেটা নেই বলে RSI বানানো হয় না।</div>
+    </div>
+  </details>
+</div>
+</div>
 
-  <!-- Signal history -->
+<div class="tab-page" id="tab-report" data-tab="report">
+<div class="sections"><div class="tab-card"><div id="dailySummary"></div></div></div>
+<div class="sections">
+<!-- Signal history -->
   <details class="section" id="secHistory">
     <summary>📜 সিগন্যাল হিস্ট্রি <small>— আগের সিগন্যালগুলো কতটা ঠিক ছিল (৫ মিনিট পর যাচাই)</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -1035,25 +1082,44 @@
       <div id="histList" style="margin-top:10px"><div class="note">এখনো কোনো সিগন্যাল লগ হয়নি।</div></div>
     </div>
   </details>
+</div>
+</div>
 
-  <!-- Market news -->
-  <details class="section" id="secNews">
-    <summary>📰 মার্কেট নিউজ <small>— আসন্ন বড় ইভেন্ট + কোন দিকে যেতে পারে (ঢাকা সময়)</small><span class="chev">▼</span></summary>
+<div class="tab-page" id="tab-trades" data-tab="trades">
+<div class="sections">
+<!-- Trade journal -->
+  <details class="section" id="secJournal">
+    <summary>📒 আমার ট্রেড <small>— নিজের ট্রেড এক ট্যাপে লিখে রাখো, জয়-হার আর লাভ/ক্ষতি দেখো</small><span class="chev">▼</span></summary>
     <div class="body">
-      <div class="news-grid">
-        <div>
-          <div class="tv-wrap" id="tvCal"></div>
-        </div>
-        <div>
-          <div class="news-warn">⚠️ <b>সাবধান:</b> বড় নিউজের সময় মার্কেট খুব অস্থির থাকে — সিগন্যাল ভুল হতে পারে। নিউজের আশেপাশে ট্রেড করলে সাবধানে করো। নিচের আভাসগুলো শুধু forecast vs previous দেখে বানানো — <b>নিশ্চয়তা না।</b></div>
-          <h3>🎯 নিউজ ইমপ্যাক্ট — আভাস</h3>
-          <div id="newsImpact"><div class="note">নিউজ ডেটা আসছে…</div></div>
-        </div>
+      <div id="mtSummary"></div>
+      <div class="note" style="margin:4px 0 12px">ট্রেড শেষ হলেই এখানে লিখে রাখো — মার্কেটের নাম সিগন্যাল থেকে নিজে বসে যাবে, অ্যামাউন্ট বসিয়ে WIN বা LOSS বাটনে এক ট্যাপেই সেভ। এই হিসাব দিয়েই দিনের সারাংশ আর Loss Guard চলে। হার পুষিয়ে নিতে stake বাড়িও না।</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <input id="jPair" list="jPairList" placeholder="মার্কেটের নাম (যেমন EUR/USD)" autocomplete="off" style="width:190px;background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px"><datalist id="jPairList"></datalist><select id="jMkt" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px"><option value="OTC">OTC</option><option value="Real Market">Real Market</option><option value="">জানি না</option></select>
+        <select id="jDir" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
+          <option value="CALL">CALL ▲</option><option value="PUT">PUT ▼</option>
+        </select>
+        <select id="jExp" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
+          <option value="1">১ মিনিট</option><option value="2">২ মিনিট</option><option value="3">৩ মিনিট</option><option value="4">৪ মিনিট</option><option value="5" selected>৫ মিনিট</option>
+        </select>
+        <input id="jAmt" type="number" min="1" placeholder="অ্যামাউন্ট ($)" style="width:130px;background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
+        <button class="btn mt-win" onclick="addJournal('WIN')">✅ WIN — সেভ করো</button>
+        <button class="btn mt-loss" onclick="addJournal('LOSS')">❌ LOSS — সেভ করো</button>
+      </div>
+      <div id="jSummary" style="margin-top:14px;font-size:15px;font-weight:800"></div>
+      <div class="note" style="margin-top:4px">লাভ/লস হিসাব ৮০% পেআউট ধরে আনুমানিক (WIN হলে +৮০%, LOSS হলে −১০০%)। জার্নাল শুধু তোমার নিজের ডিভাইসে থাকে — কোথাও পাঠানো হয় না।</div>
+      <div id="jList" style="margin-top:10px"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" onclick="exportJournalCSV()">📥 ট্রেড CSV ডাউনলোড</button>
+        <button class="btn ghost" onclick="clearJournal()">সব ট্রেড মুছে ফেলো</button>
       </div>
     </div>
   </details>
+</div>
+</div>
 
-  <!-- OTCharts settings -->
+<div class="tab-page" id="tab-more" data-tab="more">
+<div class="sections">
+<!-- OTCharts settings -->
   <details class="section settings" id="secOtc">
     <summary>🔑 Quotex OTC ডেটা (OTCharts) — ফ্রি key <small>— key থাকলে OTC পেয়ারগুলো লাইভ হবে</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -1075,64 +1141,7 @@
       <div class="otc-grid" id="otcGrid"></div>
     </div>
   </details>
-
-
-  <!-- Currency strength + RSI heatmap -->
-  <details class="section" id="secStrength">
-    <summary>💪 কারেন্সি স্ট্রেংথ + RSI হিটম্যাপ <small>— কোন কারেন্সি শক্তিশালী, কোথায় ওভারবট/ওভারসোল্ড</small><span class="chev">▼</span></summary>
-    <div class="body">
-      <div style="font-size:14px;font-weight:800" id="strengthCallout">কারেন্সি ডেটা আসছে…</div>
-      <div id="strengthBars" style="margin-top:12px"></div>
-      <div class="note" style="margin-top:8px">স্ট্রেংথ = এই সেশনে পেজ খোলার পর থেকে প্রতিটা কারেন্সির আপেক্ষিক পরিবর্তন (exchangerate-api লাইভ রেট থেকে)। সবচেয়ে শক্তিশালী কারেন্সি দিয়ে পেয়ার খুঁজলে সিগন্যাল ভালো হয়।</div>
-      <h3 style="margin-top:20px">🔥 RSI হিটম্যাপ — ওভারবট / ওভারসোল্ড</h3>
-      <table class="clean"><thead><tr><th>পেয়ার</th><th>RSI (14)</th><th>অবস্থা</th></tr></thead><tbody id="heatBody"><tr><td colspan="3" style="color:#93a2c0">RSI ডেটা আসছে…</td></tr></tbody></table>
-      <div class="note" style="margin-top:8px">লাল = ওভারবট (RSI ≥ 70), সবুজ = ওভারসোল্ড (RSI ≤ 30)। শুধু লাইভ ক্যান্ডেল আছে এমন পেয়ার (OTC + ক্রিপ্টো) এখানে আসে — রেফারেন্স পেয়ারে ক্যান্ডেল ডেটা নেই বলে RSI বানানো হয় না।</div>
-    </div>
-  </details>
-
-  <!-- Research lab: backtest -->
-  <details class="section" id="secLab">
-    <summary>🧪 রিসার্চ ল্যাব — মিনি ব্যাকটেস্ট <small>— গত ১০০ ক্যান্ডেলে এই স্ট্র্যাটেজি কেমন করতো</small><span class="chev">▼</span></summary>
-    <div class="body">
-      <div class="note">বর্তমান পেয়ার + টাইমফ্রেমের গত ১০০টা লাইভ ক্যান্ডেলে সিগন্যাল স্ট্র্যাটেজিটা চালিয়ে দেখা হয় — কতটা সিগন্যাল জিততো। এটা <b>অতীতের</b> টেস্ট, ভবিষ্যতের গ্যারান্টি না।</div>
-      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <button class="btn" id="btBtn" onclick="runBacktest()">ব্যাকটেস্ট চালাও</button>
-        <span id="btResult" style="font-size:15px;font-weight:800"></span>
-      </div>
-      <div id="btDetail" class="note" style="margin-top:10px"></div>
-    </div>
-  </details>
-
-  <!-- Trade journal -->
-  <details class="section" id="secJournal">
-    <summary>📓 ট্রেড জার্নাল <small>— নিজের ট্রেড লিখে রাখো, নিজের উইন রেট + লাভ/লস দেখো</small><span class="chev">▼</span></summary>
-    <div class="body">
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-        <select id="jPair" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px"></select>
-        <select id="jDir" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
-          <option value="CALL">CALL ▲</option><option value="PUT">PUT ▼</option>
-        </select>
-        <select id="jExp" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
-          <option value="1">১ মিনিট</option><option value="2">২ মিনিট</option><option value="5" selected>৫ মিনিট</option>
-        </select>
-        <input id="jAmt" type="number" min="1" placeholder="অ্যামাউন্ট ($)" style="width:130px;background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
-        <select id="jRes" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
-          <option value="WIN">WIN ✅</option><option value="LOSS">LOSS ❌</option>
-        </select>
-        <button class="btn" onclick="addJournal()">ট্রেড যোগ করো</button>
-      </div>
-      <div id="dailySummary"></div>
-      <div id="jSummary" style="margin-top:14px;font-size:15px;font-weight:800"></div>
-      <div class="note" style="margin-top:4px">লাভ/লস হিসাব ৮০% পেআউট ধরে আনুমানিক (WIN হলে +৮০%, LOSS হলে −১০০%)। জার্নাল শুধু তোমার নিজের ডিভাইসে থাকে — কোথাও পাঠানো হয় না।</div>
-      <div id="jList" style="margin-top:10px"></div>
-      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn" onclick="exportJournalCSV()">📥 জার্নাল CSV ডাউনলোড</button>
-        <button class="btn ghost" onclick="clearJournal()">জার্নাল মুছে ফেলো</button>
-      </div>
-    </div>
-  </details>
-
-  <!-- Money management -->
+<!-- Money management -->
   <details class="section" id="secMM">
     <summary>💰 মানি ম্যানেজমেন্ট <small>— প্রতি ট্রেডে কত টাকা রিস্ক নেবে, হিসাব করে নাও</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -1161,8 +1170,35 @@
       <div class="note" id="mmNote" style="margin-top:4px"></div>
     </div>
   </details>
-
-  <!-- Reference market (real forex/crypto — NOT Quotex) -->
+<!-- Market news -->
+  <details class="section" id="secNews">
+    <summary>📰 মার্কেট নিউজ <small>— আসন্ন বড় ইভেন্ট + কোন দিকে যেতে পারে (ঢাকা সময়)</small><span class="chev">▼</span></summary>
+    <div class="body">
+      <div class="news-grid">
+        <div>
+          <div class="tv-wrap" id="tvCal"></div>
+        </div>
+        <div>
+          <div class="news-warn">⚠️ <b>সাবধান:</b> বড় নিউজের সময় মার্কেট খুব অস্থির থাকে — সিগন্যাল ভুল হতে পারে। নিউজের আশেপাশে ট্রেড করলে সাবধানে করো। নিচের আভাসগুলো শুধু forecast vs previous দেখে বানানো — <b>নিশ্চয়তা না।</b></div>
+          <h3>🎯 নিউজ ইমপ্যাক্ট — আভাস</h3>
+          <div id="newsImpact"><div class="note">নিউজ ডেটা আসছে…</div></div>
+        </div>
+      </div>
+    </div>
+  </details>
+<!-- Research lab: backtest -->
+  <details class="section" id="secLab">
+    <summary>🧪 রিসার্চ ল্যাব — মিনি ব্যাকটেস্ট <small>— গত ১০০ ক্যান্ডেলে এই স্ট্র্যাটেজি কেমন করতো</small><span class="chev">▼</span></summary>
+    <div class="body">
+      <div class="note">বর্তমান পেয়ার + টাইমফ্রেমের গত ১০০টা লাইভ ক্যান্ডেলে সিগন্যাল স্ট্র্যাটেজিটা চালিয়ে দেখা হয় — কতটা সিগন্যাল জিততো। এটা <b>অতীতের</b> টেস্ট, ভবিষ্যতের গ্যারান্টি না।</div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn" id="btBtn" onclick="runBacktest()">ব্যাকটেস্ট চালাও</button>
+        <span id="btResult" style="font-size:15px;font-weight:800"></span>
+      </div>
+      <div id="btDetail" class="note" style="margin-top:10px"></div>
+    </div>
+  </details>
+<!-- Reference market (real forex/crypto — NOT Quotex) -->
   <details class="section" id="secRef">
     <summary>📊 রেফারেন্স মার্কেট <small>— আসল ফরেক্স/ক্রিপ্টো, শুধু রেফারেন্স — Quotex-এ ট্রেড করা হয় না</small><span class="chev">▼</span></summary>
     <div class="body">
@@ -1179,6 +1215,15 @@
   <br>OTC key না থাকলে OTC সিগন্যাল আসল মার্কেটের ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে পার্থক্য থাকতে পারে। আসল OTC ক্যান্ডেল পেতে OTCharts key বসাও।
   <br>Made by Nayon Ahamed · NayonCodeX — <a href="https://github.com/NayonCodeX" style="color:#38bdf8">GitHub</a> · <a href="https://facebook.com/NayonAhamedOfficial" style="color:#38bdf8">Facebook</a>
 </div>
+</div>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="সেকশন">
+  <button type="button" data-tab="home" class="active" onclick="switchTab('home')"><span class="ic">🏠</span>হোম</button>
+  <button type="button" data-tab="scan" onclick="switchTab('scan')"><span class="ic">🔍</span>স্ক্যানার</button>
+  <button type="button" data-tab="report" onclick="switchTab('report')"><span class="ic">📊</span>রিপোর্ট</button>
+  <button type="button" data-tab="trades" onclick="switchTab('trades')"><span class="ic">📒</span>আমার ট্রেড</button>
+  <button type="button" data-tab="more" onclick="switchTab('more')"><span class="ic">⚙️</span>আরও</button>
+</nav>
 
 <script src="orderflow.js"></script>
 <script src="features.js"></script>

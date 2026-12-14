@@ -519,11 +519,121 @@ function toggleTheme() {
 }
 function initTheme() { applyTheme(tpTheme); renderCopyBtn(); }
 
+/* ---- 7. Bottom tab sections (হোম / স্ক্যানার / রিপোর্ট / আমার ট্রেড / আরও) ----
+   Switching only shows/hides pages — signal engine, alerts and voice keep
+   running on every tab; the alert banner lives outside the tab pages. */
+const TP_TABS = ['home', 'scan', 'report', 'trades', 'more'];
+function validTab(t) { return TP_TABS.indexOf(t) >= 0 ? t : 'home'; }
+function tabFromHash(hash) {
+  const h = String(hash || '').replace(/^#/, '');
+  return TP_TABS.indexOf(h) >= 0 ? h : null;
+}
+let currentTab = 'home';
+function switchTab(name, push) {
+  currentTab = validTab(name);
+  if (typeof document !== 'undefined') {
+    TP_TABS.forEach(t => {
+      const page = $('tab-' + t);
+      if (page) page.classList.toggle('active', t === currentTab);
+    });
+    const nav = $('bottomNav');
+    if (nav) nav.querySelectorAll('button[data-tab]').forEach(b =>
+      b.classList.toggle('active', b.getAttribute('data-tab') === currentTab));
+    if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+  }
+  try { localStorage.setItem('tradepulse_tab', currentTab); } catch (e) {}
+  if (push !== false && typeof location !== 'undefined' && location.hash !== '#' + currentTab) {
+    try { history.replaceState(null, '', '#' + currentTab); } catch (e) { location.hash = currentTab; }
+  }
+  if (currentTab === 'trades') prefillTradeForm();
+  return currentTab;
+}
+function initTabs() {
+  let start = tabFromHash(typeof location !== 'undefined' ? location.hash : '');
+  if (!start) { try { start = validTab(localStorage.getItem('tradepulse_tab')); } catch (e) { start = 'home'; } }
+  switchTab(start, false);
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('hashchange', () => {
+      const t = tabFromHash(location.hash);
+      if (t && t !== currentTab) switchTab(t, false);
+    });
+  }
+  renderMyTrades();
+}
+
+/* ---- 8. আমার ট্রেড (My Trades) — same journal storage, richer summary ----
+   Entries: {t, pair, dir, exp, amt, res, mkt?} in tradepulse_journal,
+   newest first. Daily summary + loss guard read the same data.
+   Net uses the stated 80% payout assumption (WIN +80%, LOSS -100%). */
+function myTradesSummary(journal, todayStr) {
+  const j = journal || [];
+  const netOf = x => x.res === 'WIN' ? x.amt * 0.8 : -x.amt;
+  const agg = list => {
+    const wins = list.filter(x => x.res === 'WIN').length;
+    return {
+      trades: list.length, wins, losses: list.length - wins,
+      winRate: list.length ? Math.round((wins / list.length) * 100) : null,
+      net: Math.round(list.reduce((a, x) => a + netOf(x), 0) * 100) / 100
+    };
+  };
+  const byPair = {};
+  j.forEach(x => {
+    const p = byPair[x.pair] || (byPair[x.pair] = { pair: x.pair, trades: 0, wins: 0, net: 0 });
+    p.trades++; if (x.res === 'WIN') p.wins++;
+    p.net = Math.round((p.net + netOf(x)) * 100) / 100;
+  });
+  const bestMarket = Object.values(byPair)
+    .sort((a, b) => b.wins - a.wins || b.net - a.net || b.trades - a.trades)[0] || null;
+  return {
+    today: agg(j.filter(x => dhakaDateStr(x.t) === todayStr)),
+    overall: agg(j),
+    bestMarket
+  };
+}
+function renderMyTrades() {
+  const el = typeof document !== 'undefined' ? $('mtSummary') : null;
+  if (!el) return;
+  const s = myTradesSummary(loadJournal(), dhakaDateStr(Date.now()));
+  if (!s.overall.trades) {
+    el.innerHTML = '<div class="note">📒 এখনো কোনো ট্রেড লেখা হয়নি — নিচে অ্যামাউন্ট বসিয়ে WIN বা LOSS বাটনে ট্যাপ করলেই প্রথম ট্রেড সেভ হবে।</div>';
+    return;
+  }
+  const money = n => (n >= 0 ? '+' : '−') + '$' + tpBn(Math.abs(n).toFixed(2));
+  el.innerHTML = `<div class="daily-grid">
+      <div class="acc-cell"><div class="v">${tpBn(s.today.trades)}</div><div class="k">আজকের ট্রেড<br>${tpBn(s.today.wins)} WIN · ${tpBn(s.today.losses)} LOSS</div></div>
+      <div class="acc-cell"><div class="v ${s.today.net >= 0 ? 'up' : 'down'}">${money(s.today.net)}</div><div class="k">আজকের নেট<br>(৮০% পেআউট ধরে)</div></div>
+      <div class="acc-cell"><div class="v">${s.overall.winRate == null ? '—' : tpBn(s.overall.winRate) + '%'}</div><div class="k">মোট উইন রেট<br>${tpBn(s.overall.trades)} ট্রেডে ${tpBn(s.overall.wins)} WIN</div></div>
+      <div class="acc-cell"><div class="v" style="font-size:20px">${s.bestMarket ? s.bestMarket.pair : '—'}</div><div class="k">সেরা মার্কেট (জয়ে)${s.bestMarket ? '<br>' + tpBn(s.bestMarket.wins) + '/' + tpBn(s.bestMarket.trades) + ' WIN' : ''}</div></div>
+    </div>`;
+}
+let lastPrefillPair = '';
+function prefillTradeForm() {
+  if (typeof document === 'undefined') return;
+  const pairEl = $('jPair'); if (!pairEl) return;
+  let src = null;
+  if (typeof currentBestMarket !== 'undefined' && currentBestMarket && currentBestMarket.market) src = currentBestMarket.market;
+  else if (typeof currentSignal !== 'undefined' && currentSignal) src = currentSignal;
+  else if (typeof activeOtc !== 'undefined' && activeOtc >= 0 && typeof OTC_PAIRS !== 'undefined')
+    src = { pair: OTC_PAIRS[activeOtc].label, type: 'OTC' };
+  else if (typeof active !== 'undefined' && active >= 0 && typeof PAIRS !== 'undefined')
+    src = { pair: PAIRS[active].sym, type: marketTypeOf(PAIRS[active].sym, null, PAIRS[active].engine === 'binance' ? 'bin' : null) };
+  if (!src || !src.pair) return;
+  // don't overwrite a name Master typed himself
+  if (!pairEl.value || pairEl.value === lastPrefillPair) {
+    pairEl.value = src.pair;
+    lastPrefillPair = src.pair;
+  }
+  if (src.dir && $('jDir')) $('jDir').value = src.dir;
+  if (src.exp && $('jExp')) $('jExp').value = String(src.exp);
+  if ($('jMkt')) $('jMkt').value = src.type === 'OTC' ? 'OTC' : (src.type === 'Real Market' ? 'Real Market' : '');
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = Object.assign(module.exports || {}, {
     accuracyReport, pickTopSignals, voiceText, lossGuardState, sessionStatus, dhakaDateStr,
     signalHistory24h, compareVerdict, dailySummary, signalCopyText, validTheme, nextTheme, patternSvg,
-    marketTypeOf, marketDisplayName, bestMarketPick, announceMarket
+    marketTypeOf, marketDisplayName, bestMarketPick, announceMarket,
+    validTab, tabFromHash, myTradesSummary
   });
 }
 
