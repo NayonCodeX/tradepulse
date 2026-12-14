@@ -488,6 +488,208 @@
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     html { scroll-behavior: auto; }
   }
+
+  /* ============================================================
+     Aurora glow upgrade — unique premium look + glowing
+     BUY/SELL signal lamp. Design only; IDs/logic unchanged.
+     Glow strength comes from --glow (0.35–1, set from the
+     quality score in app.js) and --s on expiry rows.
+     ============================================================ */
+  body::before {
+    content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(42% 34% at 18% 22%, rgba(59,130,246,.20), transparent 70%),
+      radial-gradient(38% 30% at 84% 16%, rgba(0,214,143,.15), transparent 70%),
+      radial-gradient(46% 38% at 72% 88%, rgba(124,58,237,.14), transparent 70%),
+      radial-gradient(34% 28% at 12% 92%, rgba(255,69,101,.09), transparent 70%);
+    animation: tpAurora 26s ease-in-out infinite alternate;
+  }
+  @keyframes tpAurora {
+    0% { transform: translate3d(-2%,-1%,0) scale(1); }
+    50% { transform: translate3d(2%,2%,0) scale(1.06); }
+    100% { transform: translate3d(-1%,3%,0) scale(1.03); }
+  }
+  @keyframes tpRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  .hero { animation: tpRise .65s ease both; }
+  .mkt-wrap { animation: tpRise .65s .08s ease both; }
+  .exp-wrap { animation: tpRise .65s .16s ease both; }
+  .layout { animation: tpRise .65s .24s ease both; }
+  .sections { animation: tpRise .65s .32s ease both; }
+
+  /* Glass cards with inner glow + bright top edge */
+  .hero-card, .mkt-card, .exp-card {
+    background: linear-gradient(165deg, rgba(30,45,80,.78), rgba(15,23,44,.82) 58%);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 0 42px rgba(59,130,246,.06), var(--shadow);
+  }
+  .panel, details.section {
+    background: linear-gradient(180deg, rgba(26,39,70,.72), rgba(16,24,46,.78));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), var(--shadow-sm);
+  }
+  .logo {
+    background: linear-gradient(92deg, #fff 20%, #7dd3fc 55%, var(--green));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .logo small { -webkit-text-fill-color: var(--muted2); }
+  .badge-live { box-shadow: 0 0 16px rgba(0,214,143,.45), inset 0 0 8px rgba(0,214,143,.25); }
+  .market-status.open { box-shadow: 0 0 14px rgba(0,214,143,.35); }
+  .market-status.closed { box-shadow: 0 0 14px rgba(255,69,101,.30); }
+  .mkt-badge.real { box-shadow: 0 0 18px rgba(0,214,143,.45); }
+  .mkt-badge.otc { box-shadow: 0 0 18px rgba(255,176,32,.35); }
+
+  /* Hero card lights up with the signal */
+  .hero-card { transition: border-color .45s ease, box-shadow .45s ease; }
+  .hero-card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    transition: opacity .45s ease;
+  }
+  .hero-card.buy {
+    border-color: rgba(0,214,143,.85);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10),
+      0 0 calc(24px + 58px * var(--glow, .6)) rgba(0,214,143,.42), var(--shadow);
+  }
+  .hero-card.buy::after { opacity: 1; background: radial-gradient(58% 90% at 16% 0%, rgba(0,214,143,.20), transparent 70%); }
+  .hero-card.sell {
+    border-color: rgba(255,69,101,.85);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10),
+      0 0 calc(24px + 58px * var(--glow, .6)) rgba(255,69,101,.42), var(--shadow);
+  }
+  .hero-card.sell::after { opacity: 1; background: radial-gradient(58% 90% at 16% 0%, rgba(255,69,101,.20), transparent 70%); }
+  .hero-card.wait { border-color: rgba(255,176,32,.38); }
+  .hero-card.wait::after { opacity: 1; background: radial-gradient(58% 90% at 16% 0%, rgba(255,176,32,.07), transparent 70%); }
+  .hero-top, .hero-facts, .hero-warn, .hero-note { position: relative; z-index: 1; }
+  .hero-big.call { text-shadow: 0 0 18px rgba(0,214,143,.85), 0 0 46px rgba(0,214,143,.55), 0 6px 30px rgba(0,214,143,.35); }
+  .hero-big.put { text-shadow: 0 0 18px rgba(255,69,101,.85), 0 0 46px rgba(255,69,101,.55), 0 6px 30px rgba(255,69,101,.35); }
+  .hero-score .num.good { text-shadow: 0 0 22px rgba(0,214,143,.65); }
+
+  /* THE glowing BUY/SELL lamp button (state from hero-card class) */
+  .signal-lamp {
+    display: inline-flex; align-items: center; gap: 11px;
+    margin-top: 16px; padding: 15px 34px; border-radius: 999px;
+    font-size: 25px; font-weight: 900; letter-spacing: 2.5px; line-height: 1;
+    border: 2px solid rgba(255,176,32,.40); color: var(--gold);
+    background: linear-gradient(180deg, rgba(255,176,32,.10), rgba(255,176,32,.03));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 6px 18px rgba(2,6,18,.4);
+    transition: background .4s ease, color .4s ease, border-color .4s ease, box-shadow .4s ease;
+    user-select: none; -webkit-user-select: none;
+  }
+  .signal-lamp .lamp-dot {
+    width: 14px; height: 14px; border-radius: 50%; flex: none;
+    background: var(--gold); box-shadow: 0 0 10px rgba(255,176,32,.8);
+  }
+  .signal-lamp::after { content: "অপেক্ষা ⏸"; font-size: 19px; letter-spacing: 1px; }
+  .hero-card.buy .signal-lamp {
+    color: #03251a; border-color: rgba(160,255,220,.9);
+    background: linear-gradient(180deg, #2bffb4, var(--green) 55%, var(--green2));
+    animation: tpLampGreen 1.5s ease-in-out infinite;
+  }
+  .hero-card.buy .signal-lamp .lamp-dot { background: #03251a; box-shadow: 0 0 0 4px rgba(3,37,26,.22); animation: tpPulse 1.5s ease-in-out infinite; }
+  .hero-card.buy .signal-lamp::after { content: "▲ BUY · CALL"; font-size: 25px; letter-spacing: 2.5px; }
+  .hero-card.sell .signal-lamp {
+    color: #fff; border-color: rgba(255,190,205,.9);
+    background: linear-gradient(180deg, #ff6b8a, var(--red) 55%, #d92b4b);
+    animation: tpLampRed 1.5s ease-in-out infinite;
+  }
+  .hero-card.sell .signal-lamp .lamp-dot { background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.28); animation: tpPulse 1.5s ease-in-out infinite; }
+  .hero-card.sell .signal-lamp::after { content: "▼ SELL · PUT"; font-size: 25px; letter-spacing: 2.5px; }
+  @keyframes tpLampGreen {
+    0%,100% { box-shadow: 0 0 calc(20px + 34px * var(--glow, .6)) rgba(0,214,143,.75), 0 12px 34px rgba(0,214,143,.45), inset 0 1px 0 rgba(255,255,255,.65); }
+    50% { box-shadow: 0 0 calc(34px + 62px * var(--glow, .6)) rgba(0,214,143,.95), 0 12px 42px rgba(0,214,143,.60), inset 0 1px 0 rgba(255,255,255,.75); }
+  }
+  @keyframes tpLampRed {
+    0%,100% { box-shadow: 0 0 calc(20px + 34px * var(--glow, .6)) rgba(255,69,101,.75), 0 12px 34px rgba(255,69,101,.45), inset 0 1px 0 rgba(255,255,255,.55); }
+    50% { box-shadow: 0 0 calc(34px + 62px * var(--glow, .6)) rgba(255,69,101,.95), 0 12px 42px rgba(255,69,101,.60), inset 0 1px 0 rgba(255,255,255,.65); }
+  }
+  @media (max-width: 560px) {
+    .signal-lamp { padding: 13px 26px; }
+    .hero-card.buy .signal-lamp::after, .hero-card.sell .signal-lamp::after { font-size: 21px; }
+  }
+
+  /* Signal panel (right column) glows in sync */
+  .signal { transition: border-color .4s ease, box-shadow .4s ease; }
+  .signal.buy { animation: tpSigGreen 1.8s ease-in-out infinite; }
+  .signal.sell { animation: tpSigRed 1.8s ease-in-out infinite; }
+  .signal.buy .big { text-shadow: 0 0 22px rgba(0,214,143,.8); }
+  .signal.sell .big { text-shadow: 0 0 22px rgba(255,69,101,.8); }
+  @keyframes tpSigGreen {
+    0%,100% { box-shadow: 0 0 calc(14px + 26px * var(--glow, .6)) rgba(0,214,143,.45), 0 14px 36px rgba(0,214,143,.18); }
+    50% { box-shadow: 0 0 calc(24px + 44px * var(--glow, .6)) rgba(0,214,143,.65), 0 14px 40px rgba(0,214,143,.26); }
+  }
+  @keyframes tpSigRed {
+    0%,100% { box-shadow: 0 0 calc(14px + 26px * var(--glow, .6)) rgba(255,69,101,.45), 0 14px 36px rgba(255,69,101,.18); }
+    50% { box-shadow: 0 0 calc(24px + 44px * var(--glow, .6)) rgba(255,69,101,.65), 0 14px 40px rgba(255,69,101,.26); }
+  }
+
+  /* Expiry rows light up by verdict, brighter = stronger */
+  .exp-row { transition: box-shadow .4s ease, border-color .4s ease; }
+  .exp-row.up {
+    border-color: rgba(0,214,143,.55);
+    box-shadow: 0 0 20px rgba(0,214,143,.30), inset 0 0 18px rgba(0,214,143,.10);
+    box-shadow: 0 0 calc(8px + 30px * var(--s, .6)) rgb(0 214 143 / calc(.14 + .34 * var(--s, .6))),
+      inset 0 0 18px rgb(0 214 143 / calc(.05 + .12 * var(--s, .6)));
+  }
+  .exp-row.down {
+    border-color: rgba(255,69,101,.55);
+    box-shadow: 0 0 20px rgba(255,69,101,.30), inset 0 0 18px rgba(255,69,101,.10);
+    box-shadow: 0 0 calc(8px + 30px * var(--s, .6)) rgb(255 69 101 / calc(.14 + .34 * var(--s, .6))),
+      inset 0 0 18px rgb(255 69 101 / calc(.05 + .12 * var(--s, .6)));
+  }
+  .exp-row.up .exp-verdict { text-shadow: 0 0 16px rgba(0,214,143,.8); }
+  .exp-row.down .exp-verdict { text-shadow: 0 0 16px rgba(255,69,101,.8); }
+  .exp-row.wait { opacity: .82; }
+
+  /* Premium micro-touches */
+  .pair.active { box-shadow: 0 0 16px rgba(59,130,246,.35), inset 0 0 12px rgba(59,130,246,.12); }
+  .conf-verdict.strong-buy { box-shadow: 0 0 18px rgba(0,214,143,.40); }
+  .conf-verdict.strong-put { box-shadow: 0 0 18px rgba(255,69,101,.40); }
+  .btn { position: relative; overflow: hidden; }
+  .btn::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%);
+    transform: translateX(-120%); transition: transform .55s ease;
+  }
+  .btn:hover::after { transform: translateX(120%); }
+  .otc-card.active { box-shadow: 0 0 16px rgba(59,130,246,.35); }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, .signal-lamp, .signal.buy, .signal.sell { animation: none !important; }
+    .hero-card.buy .signal-lamp { box-shadow: 0 0 34px rgba(0,214,143,.8), 0 12px 34px rgba(0,214,143,.45); }
+    .hero-card.sell .signal-lamp { box-shadow: 0 0 34px rgba(255,69,101,.8), 0 12px 34px rgba(255,69,101,.45); }
+  }
+
+  /* ---------- Advanced features: scanner / accuracy / loss guard / guide ---------- */
+  .state-pill { display: inline-block; font-size: 14px; font-weight: 800; padding: 8px 16px; border-radius: 999px; margin: 12px 0 4px; }
+  .state-pill.ok { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,214,143,.55); box-shadow: 0 0 16px rgba(0,214,143,.35); }
+  .state-pill.bad { background: var(--red-soft); color: var(--red); border: 1px solid rgba(255,69,101,.55); }
+  .state-pill.warn { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255,176,32,.55); }
+  .guide { margin-top: 12px; display: grid; gap: 8px; font-size: 14px; line-height: 1.7; color: #d7e0f2; }
+  .guide .step { background: var(--inset); border: 1px solid var(--border); border-radius: 14px; padding: 11px 15px; }
+  .guide .step b { color: var(--cyan); }
+  .scan-top { display: grid; gap: 10px; margin: 14px 0 4px; }
+  .scan-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; cursor: pointer;
+    border-radius: 16px; padding: 14px 17px; border: 1.5px solid var(--border2); background: var(--inset);
+    transition: transform .12s ease, box-shadow .2s ease;
+  }
+  .scan-row:hover { transform: translateY(-1px); }
+  .scan-row.call { border-color: rgba(0,214,143,.7); box-shadow: 0 0 22px rgba(0,214,143,.35), inset 0 0 18px rgba(0,214,143,.10); }
+  .scan-row.put { border-color: rgba(255,69,101,.7); box-shadow: 0 0 22px rgba(255,69,101,.35), inset 0 0 18px rgba(255,69,101,.10); }
+  .scan-row .rank { font-size: 20px; font-weight: 900; color: var(--gold); }
+  .scan-row .pair-name { font-size: 18px; font-weight: 900; }
+  .scan-row .dir { font-size: 20px; font-weight: 900; }
+  .scan-row.call .dir { color: var(--green); text-shadow: 0 0 14px rgba(0,214,143,.8); }
+  .scan-row.put .dir { color: var(--red); text-shadow: 0 0 14px rgba(255,69,101,.8); }
+  .scan-row .meta { margin-left: auto; font-size: 13.5px; color: var(--muted); font-weight: 700; }
+  .scan-empty { border: 1.5px dashed rgba(255,176,32,.5); border-radius: 16px; padding: 16px; font-size: 15px; font-weight: 800; color: var(--gold); text-align: center; }
+  .acc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .acc-cell { background: var(--inset); border: 1px solid var(--border); border-radius: 16px; padding: 14px; text-align: center; }
+  .acc-cell .v { font-size: 26px; font-weight: 900; line-height: 1.15; }
+  .acc-cell .k { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.55; }
+  .lg-warn { display: none; margin-top: 14px; border-radius: 16px; padding: 15px 17px; font-size: 16px; font-weight: 900; line-height: 1.65; }
+  .lg-warn.show { display: block; }
+  .lg-warn.amber { background: var(--gold-soft); border: 1.5px solid rgba(255,176,32,.65); color: #ffd88a; box-shadow: 0 0 20px rgba(255,176,32,.30); }
+  .lg-warn.red { background: var(--red-soft); border: 1.5px solid rgba(255,69,101,.7); color: #ffb3c2; box-shadow: 0 0 24px rgba(255,69,101,.40); }
+  .overlap-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); font-size: 14.5px; font-weight: 800; }
+  .overlap-row .fire { color: var(--gold); text-shadow: 0 0 14px rgba(255,176,32,.6); }
 </style>
 </head>
 <body>
@@ -508,6 +710,7 @@
       <div class="hero-signal">
         <div class="lbl">🎯 এখনকার সিগন্যাল — <span id="heroPair">EUR/USD</span></div>
         <div class="hero-big wait" id="heroBig">লোড হচ্ছে…</div>
+        <div class="signal-lamp" aria-hidden="true"><span class="lamp-dot"></span></div>
         <div class="hero-sub" id="heroSub"></div>
         <div class="hero-exp" id="heroExp" style="display:none">⏱️ এক্সপায়ারি: <span id="heroExpVal">—</span></div>
       </div>
@@ -519,6 +722,8 @@
         <div class="cd" id="heroCountdown">--:--</div>
         <div class="cap">পরের মূল্যায়ন পর্যন্ত<br><span id="heroTfNote">১ মিনিটের ক্যান্ডেল</span></div>
         <button class="btn" id="earlyAlertBtn" onclick="toggleEarlyAlert()" style="margin-top:8px;padding:8px 14px;font-size:13px">⏰ আগাম অ্যালার্ট: চালু</button>
+        <button class="btn" id="voiceBtn" onclick="toggleVoice()" style="margin-top:8px;padding:8px 14px;font-size:13px">🔊 ভয়েস অ্যালার্ট: বন্ধ</button>
+        <div style="font-size:11.5px;color:#93a2c0;margin-top:7px;line-height:1.55">ভয়েস চালু থাকলে শক্তিশালী সিগন্যাল বাংলায় বলে দেবে — পেজটা খোলা রাখতে হবে।</div>
       </div>
     </div>
     <div class="hero-facts">
@@ -549,6 +754,7 @@
       <div>🔥 <b>সেরা volatility সময়:</b> London + New York overlap — ঢাকার সন্ধ্যা ~৭টা থেকে রাত ~১১টা, এই সময় দাম সবচেয়ে বেশি নড়ে।</div>
     </div>
     <div class="mkt-note">সময়গুলো আনুমানিক (~) — DST/broker অনুযায়ী ~১ ঘণ্টা এদিক-ওদিক হতে পারে। Quotex-এ পেয়ারের নাম দেখে নিশ্চিত হও: নামে "OTC" থাকলে OTC, না থাকলে real market।</div>
+    <div class="overlap-row"><span id="overlapInfo">🔥 সেরা সময় (London+New York overlap) হিসাব হচ্ছে…</span><button class="btn" id="overlapAlertBtn" onclick="toggleOverlapAlert()" style="padding:7px 14px;font-size:13px;margin-left:auto">🔔 Overlap অ্যালার্ট: চালু</button></div>
   </div>
 </div>
 
@@ -696,9 +902,10 @@
     <summary>🔎 পেয়ার স্ক্রিনার <small>— সব পেয়ার একসাথে স্ক্যান করে শক্তিশালী সিগন্যাল খুঁজে বের করো</small><span class="chev">▼</span></summary>
     <div class="body">
       <button class="btn" id="scanBtn" onclick="scanAll()">সব স্ক্যান করো</button>
+      <div class="scan-top" id="scanTop"><div class="scan-empty">স্ক্যান চলছে… সেরা ৩টা সিগন্যাল এখানে জ্বলবে।</div></div>
       <span id="scanProg" style="margin-left:12px;font-size:13px;color:#93a2c0"></span>
       <table class="clean"><thead><tr><th>পেয়ার</th><th>সিগন্যাল</th><th>কনফিডেন্স</th><th>RSI</th><th>উৎস</th></tr></thead><tbody id="scanBody"><tr><td colspan="5" style="color:#93a2c0">এখনো স্ক্যান করা হয়নি — বাটনে ট্যাপ করো।</td></tr></tbody></table>
-      <div class="note" style="margin-top:10px">স্ক্যান ৫ মিনিটের টাইমফ্রেমে হয়। শুধু লাইভ ক্যান্ডেল আছে এমন পেয়ার (OTC + ক্রিপ্টো) স্ক্যান হয় — রেফারেন্স পেয়ারে ক্যান্ডেল ডেটা নেই বলে ওগুলো এখানে আসে না।</div>
+      <div class="note" style="margin-top:10px">উপরে সেরা ৩টা সিগন্যাল — শুধু কোয়ালিটি স্কোর থ্রেশহোল্ড পেরোলে, মার্কেট choppy না হলে আর বড় নিউজ কাছাকাছি না থাকলে। কোনোটাই না মিললে "ভালো সিগন্যাল নেই" বলবে — জোর করে সিগন্যাল বানানো হয় না। স্ক্যান ৫ মিনিটের টাইমফ্রেমে হয়, প্রতি ২ মিনিটে নিজে নিজে আপডেট হয়। শুধু লাইভ ক্যান্ডেল আছে এমন পেয়ার (OTC key থাকলে OTC + ক্রিপ্টো) স্ক্যান হয়। সারিতে ট্যাপ করলে সেই পেয়ার খুলবে।</div>
     </div>
   </details>
 
@@ -724,7 +931,8 @@
         <button class="btn" onclick="exportHistoryCSV()">📥 CSV ডাউনলোড</button>
         <button class="btn ghost" style="margin-left:auto" onclick="clearHistory()">হিস্ট্রি মুছে ফেলো</button>
       </div>
-      <div class="note" style="margin-top:6px">প্রতিটা সিগন্যালের ৫ মিনিট পরের প্রাইস দেখে WIN/LOSS ধরা হয়। এটা শুধু <b>আগের</b> সিগন্যালের হিসাব — ভবিষ্যতের সঠিকতার গ্যারান্টি না। হিস্ট্রি শুধু তোমার নিজের ডিভাইসে থাকে।</div>
+      <div class="note" style="margin-top:6px">প্রতিটা সিগন্যাল তার expiry সময় শেষে প্রাইস দেখে WIN/LOSS যাচাই হয়। ওই সময়ে প্রাইস না পেলে "যাচাই হয়নি" লেখা থাকে — ফলাফল বানানো হয় না। এটা শুধু <b>আগের</b> সিগন্যালের হিসাব — ভবিষ্যতের সঠিকতার গ্যারান্টি না। হিস্ট্রি শুধু তোমার নিজের ডিভাইসে থাকে।</div>
+      <div id="accReport"></div>
       <div id="pairWinRate" style="margin-top:12px"></div>
       <div id="histList" style="margin-top:10px"><div class="note">এখনো কোনো সিগন্যাল লগ হয়নি।</div></div>
     </div>
@@ -751,7 +959,15 @@
   <details class="section settings" id="secOtc">
     <summary>🔑 Quotex OTC ডেটা (OTCharts) — ফ্রি key <small>— key থাকলে OTC পেয়ারগুলো লাইভ হবে</small><span class="chev">▼</span></summary>
     <div class="body">
-      <div class="hint">OTC পেয়ারগুলো (EURUSD_otc, GBPUSD_otc…) Quotex-এর নিজের প্রাইস — এগুলো শুধু OTCharts দিয়ে আনা যায়। <b>otcharts.com</b>-এ গিয়ে ফ্রি অ্যাকাউন্ট খুলে key বানাও, এখানে বসাও। key শুধু তোমার নিজের ডিভাইসে থাকবে (localStorage), আর কোথাও পাঠানো হবে না — শুধু otcharts.com-এ ডেটা আনতে ব্যবহার হবে। Quotex লগইন কখনো চাওয়া হয় না।</div>
+      <div class="hint">OTC পেয়ারগুলো (EURUSD_otc, GBPUSD_otc…) Quotex-এর নিজের প্রাইস — আসল OTC ক্যান্ডেল শুধু OTCharts দিয়ে আনা যায়। key বসালে OTC সিগন্যাল আর expiry প্যানেল আসল OTC ক্যান্ডেল থেকেই হিসাব হবে।</div>
+      <div class="guide">
+        <div class="step"><b>ধাপ ১:</b> otcharts.com-এ যাও, ফ্রি অ্যাকাউন্ট খোলো (ইমেইল দিয়ে সাইন আপ, ইমেইল confirm করো)।</div>
+        <div class="step"><b>ধাপ ২:</b> অ্যাকাউন্টে ঢুকে API key বানাও — Quotex book-এর জন্য key নাও, key-টা কপি করে রাখো (পরে আর দেখা যাবে না)।</div>
+        <div class="step"><b>ধাপ ৩:</b> নিচের বক্সে key বসিয়ে <b>সেভ করো</b> চাপ দাও। "✅ key ঠিক আছে — OTC লাইভ ডেটা চালু!" দেখালে হয়ে গেছে।</div>
+        <div class="step">🔒 key শুধু তোমার নিজের ডিভাইসে থাকে (localStorage) আর শুধু otcharts.com-এ ডেটা আনতে যায়। <b>key কাউকে দিও না, চ্যাটেও পাঠিও না।</b> Quotex লগইন কখনো চাওয়া হয় না।</div>
+      </div>
+      <div><span class="state-pill bad" id="otcKeyState">🔴 key নেই — OTC লাইভ ডেটা বন্ধ</span></div>
+      <div class="note">key না থাকলে OTC সিগন্যাল আসল মার্কেটের রেফারেন্স ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে হুবহু মিলবে না।</div>
       <div class="row">
         <input type="password" id="otcKey" placeholder="OTCharts API key এখানে বসাও" autocomplete="off">
         <button class="btn" onclick="saveOtcKey()">সেভ করো</button>
@@ -828,6 +1044,21 @@
         <button class="btn" onclick="calcMM()">হিসাব করো</button>
       </div>
       <div id="mmOut" style="margin-top:12px;font-size:16px;font-weight:800"></div>
+      <h3 style="margin-top:22px">🛡️ Loss Guard — আজকের লসের সীমা</h3>
+      <div class="note">আজ সর্বোচ্চ কত লস হলে থামবে, সেটা আগে ঠিক করে রাখো। ট্রেডের ফলাফল নিচের বাটনে লগ করলেই (বা জার্নালে লিখলেই) হিসাব হবে — পরপর ৩টা হারলে বিরতির সতর্কতা, সীমা শেষ হলে "আজ আর ট্রেড নয়" বলবে। হারলে স্টেক বাড়ানো (মার্টিংগেল) কখনোই নয়।</div>
+      <div class="mm-grid">
+        <label>দৈনিক loss limit ($) <input id="lgLimitAmt" type="number" min="0" placeholder="যেমন 20"></label>
+        <label>অথবা ব্যালান্সের (%) <input id="lgLimitPct" type="number" min="0" max="50" step="0.5" placeholder="যেমন 10"></label>
+        <button class="btn" onclick="saveLossLimit()">সীমা সেভ করো</button>
+      </div>
+      <div class="mm-grid">
+        <label>ট্রেডের অ্যামাউন্ট ($) <input id="lgAmt" type="number" min="1" placeholder="যেমন 5"></label>
+        <button class="btn" onclick="lgQuick('WIN')">✅ WIN লগ করো</button>
+        <button class="btn ghost" onclick="lgQuick('LOSS')">❌ LOSS লগ করো</button>
+      </div>
+      <div class="note">Quick লগ এখনকার সিলেক্ট করা পেয়ার দিয়ে জার্নালে যাবে।</div>
+      <div id="lgStatus" style="margin-top:12px;font-size:15px;font-weight:800"></div>
+      <div class="lg-warn" id="lgWarn"></div>
       <div class="note" id="mmNote" style="margin-top:4px"></div>
     </div>
   </details>

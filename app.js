@@ -62,6 +62,7 @@ function tickClock() {
   st.textContent = sched.realOpen ? '● Real Market খোলা' : '● এখন OTC';
   st.className = 'market-status ' + (sched.realOpen ? 'open' : 'closed');
   renderMarketSchedule(sched);
+  renderOverlap();
   const S = [
     { n: 'সিডনি', open: hr >= 3 && hr < 12, h: 'ভোর ৩টা – দুপুর ১২টা' },
     { n: 'টোকিও', open: hr >= 6 && hr < 15, h: 'সকাল ৬টা – বিকাল ৩টা' },
@@ -760,7 +761,7 @@ function renderExpiryPanel(label, c1, c5, delta, mode) {
     const cls = r.verdict === 'UP' ? 'up' : r.verdict === 'DOWN' ? 'down' : 'wait';
     const txt = r.verdict === 'UP' ? 'UP ⬆️ CALL' : r.verdict === 'DOWN' ? 'DOWN ⬇️ PUT' : 'অপেক্ষা ⏸';
     const dots = r.strength >= 80 ? '●●●' : r.strength >= 65 ? '●●○' : '●○○';
-    return `<div class="exp-row ${cls}"><span class="exp-min">${bn[r.expiry - 1]} মিনিট</span>` +
+    return `<div class="exp-row ${cls}" style="--s:${(r.strength / 100).toFixed(2)}"><span class="exp-min">${bn[r.expiry - 1]} মিনিট</span>` +
       `<span class="exp-verdict">${txt}</span>` +
       `<span class="exp-dots" title="জোর">${dots} ${r.strength}%</span>` +
       `<span class="exp-reason">${r.reason}</span></div>`;
@@ -870,6 +871,22 @@ function renderMarketSchedule(sched) {
 }
 
 /* ================= Signal display ================= */
+/* Glowing BUY/SELL lamp: hero-card class (buy/sell/wait) drives the
+   lamp colour in CSS; --glow (0.35-1) scales halo strength with the
+   quality score - stronger signal, brighter light. */
+function glowIntensity(q) {
+  if (q == null || isNaN(q)) return 0.35;
+  return Math.max(0.35, Math.min(1, q / 100));
+}
+function setSignalGlow(state, q) {
+  const hc = $('heroCard');
+  if (hc) { hc.className = 'hero-card ' + state; hc.style.setProperty('--glow', glowIntensity(q)); }
+  const box = $('signalBox');
+  if (box) box.style.setProperty('--glow', glowIntensity(q));
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Object.assign(module.exports || {}, { glowIntensity });
+}
 function setWaiting(note) {
   const box = $('signalBox');
   box.className = 'signal wait';
@@ -881,7 +898,7 @@ function setWaiting(note) {
   $('sigNote').textContent = note || 'লাইভ ডেটা আসছে…';
   ['indRsi', 'indStoch', 'indMacd', 'indAdx', 'indEma', 'indBb', 'indAtr', 'indSR', 'indTrend', 'indVol', 'indDiv', 'indQuality', 'indRegime'].forEach(id => { const el = $(id); if (el) el.textContent = '—'; });
   $('reasonList').innerHTML = '—';
-  const hc = $('heroCard'); if (hc) hc.className = 'hero-card wait';
+  setSignalGlow('wait', null);
   const hb = $('heroBig'); if (hb) { hb.className = 'hero-big wait'; hb.textContent = 'অপেক্ষা…'; }
   const hs = $('heroSub'); if (hs) hs.textContent = '';
   const he = $('heroExp'); if (he) he.style.display = 'none';
@@ -985,7 +1002,7 @@ function updateSignal(c, source) {
     $('sigBar').style.width = q + '%';
     $('sigExpiry').style.display = 'none';
     $('sigNote').textContent = why;
-    const hc = $('heroCard'); if (hc) hc.className = 'hero-card wait';
+    setSignalGlow('wait', q);
     const hb = $('heroBig'); if (hb) { hb.className = 'hero-big wait'; hb.textContent = 'সিগন্যাল নেই'; }
     const hs = $('heroSub'); if (hs) hs.textContent = breakoutBlock ? 'breakout confirm হয়নি — অপেক্ষা' : 'স্কোর কম / মার্কেট choppy — অপেক্ষা করো';
     const he = $('heroExp'); if (he) he.style.display = 'none';
@@ -1007,7 +1024,7 @@ function updateSignal(c, source) {
   $('sigNote').textContent = (newsMin != null && Math.abs(newsMin) <= 5)
     ? '⚠️ HIGH নিউজ কাছাকাছি — সাবধানে ট্রেড করো'
     : (a.up ? 'ট্রেন্ড উপরে — RSI, MACD ও EMA বাইয়ের পক্ষে' : 'ট্রেন্ড নিচে — RSI, MACD ও EMA সেলের পক্ষে');
-  const hc = $('heroCard'); if (hc) hc.className = 'hero-card ' + (a.up ? 'buy' : 'sell');
+  setSignalGlow(a.up ? 'buy' : 'sell', q);
   const hb = $('heroBig'); if (hb) { hb.className = 'hero-big ' + (a.up ? 'call' : 'put'); hb.textContent = a.up ? '▲ CALL' : '▼ PUT'; }
   const hs = $('heroSub'); if (hs) hs.textContent = a.up ? 'BUY · উপরে যাবে বলে আভাস' : 'SELL · নিচে যাবে বলে আভাস';
   const he = $('heroExp'); if (he) { he.style.display = ''; }
@@ -1047,7 +1064,7 @@ function showTvSignalNote() {
   $('reasonList').innerHTML = '—';
   $('srcLine').innerHTML = 'সিগন্যালের উৎস: <b>TradingView অ্যানালাইসিস (লাইভ)</b> — নিচের উইজেটে Buy/Sell সারাংশ দেখো।';
   $('lastUpd').textContent = dhakaTime();
-  const hc = $('heroCard'); if (hc) hc.className = 'hero-card wait';
+  setSignalGlow('wait', null);
   const hb = $('heroBig'); if (hb) { hb.className = 'hero-big wait'; hb.textContent = 'রেফারেন্স দেখো'; }
   const hs = $('heroSub'); if (hs) hs.textContent = 'এই পেয়ারে নিজের ইঞ্জিন চলে না — নিচে TradingView অ্যানালাইসিস দেখো';
   const he = $('heroExp'); if (he) he.style.display = 'none';
@@ -1199,7 +1216,7 @@ async function computeConfluence() {
 
 /* ================= Signal history + accuracy ================= */
 function loadHistory() { return lsGet('tradepulse_sig_history', []); }
-function saveHistory(h) { lsSet('tradepulse_sig_history', h.slice(0, 20)); }
+function saveHistory(h) { lsSet('tradepulse_sig_history', h.slice(0, 200)); }
 function logSignal(pair, dir, conf, price, tfKey) {
   if (price == null || isNaN(price)) return;
   const now = Date.now();
@@ -1207,7 +1224,7 @@ function logSignal(pair, dir, conf, price, tfKey) {
   if (last && last.dir === dir && now - last.t < 4 * 60 * 1000) return;
   lastLogAt[pair] = { dir, t: now };
   const h = loadHistory();
-  h.unshift({ t: now, pair, dir, conf, price, tf: tfKey || tf, outcome: null });
+  h.unshift({ t: now, pair, dir, conf, price, tf: tfKey || tf, exp: suggestExpiry(), outcome: null });
   saveHistory(h);
   renderHistory();
 }
@@ -1218,18 +1235,70 @@ function currentPriceFor(pairLabel) {
   return p ? p.price : null;
 }
 function resolveOutcomes() {
+  // A signal is judged at its own expiry. If the price at that moment was
+  // missed (page closed / no data), it is marked UNVERIFIED - never guessed.
   const h = loadHistory();
   let changed = false;
   const now = Date.now();
   h.forEach(e => {
     if (e.outcome) return;
-    if (now - e.t < 5 * 60 * 1000) return;
+    const due = e.t + (e.exp || 5) * 60 * 1000;
+    if (now < due) return;
+    if (now > due + 10 * 60 * 1000) { e.outcome = 'UNVERIFIED'; changed = true; return; }
     const cur = currentPriceFor(e.pair);
-    if (cur == null || isNaN(cur)) return;
+    if (cur == null || isNaN(cur)) return; // still inside the window - retry next tick
     e.outcome = (e.dir === 'CALL' && cur > e.price) || (e.dir === 'PUT' && cur < e.price) ? 'WIN' : 'LOSS';
     changed = true;
   });
   if (changed) { saveHistory(h); renderHistory(); }
+}
+function dhakaHourOf(ts) {
+  return (+new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: 'numeric', hour12: false }).format(new Date(ts))) % 24;
+}
+function accuracyReport(h) {
+  const resolved = h.filter(e => e.outcome === 'WIN' || e.outcome === 'LOSS');
+  const wins = resolved.filter(e => e.outcome === 'WIN').length;
+  const bucket = keyFn => {
+    const m = {};
+    resolved.forEach(e => {
+      const k = keyFn(e);
+      const b = m[k] || (m[k] = { key: k, w: 0, l: 0 });
+      if (e.outcome === 'WIN') b.w++; else b.l++;
+    });
+    return Object.values(m).map(b => ({ ...b, tot: b.w + b.l, pct: Math.round((b.w / (b.w + b.l)) * 100) }))
+      .sort((a, b) => b.pct - a.pct || b.tot - a.tot);
+  };
+  const byPair = bucket(e => e.pair);
+  const byHour = bucket(e => dhakaHourOf(e.t));
+  const byExpiry = bucket(e => e.exp || 5).sort((a, b) => a.key - b.key);
+  const bestPair = byPair.find(b => b.tot >= 3) || null;
+  const bestHour = byHour.find(b => b.tot >= 3) || null;
+  return {
+    total: h.length, resolved: resolved.length, wins,
+    losses: resolved.length - wins,
+    unverified: h.filter(e => e.outcome === 'UNVERIFIED').length,
+    pending: h.filter(e => !e.outcome).length,
+    winRate: resolved.length ? Math.round((wins / resolved.length) * 100) : null,
+    byPair, byHour, byExpiry, bestPair, bestHour
+  };
+}
+function renderAccuracy() {
+  const el = $('accReport');
+  if (!el) return;
+  const r = accuracyReport(loadHistory());
+  if (!r.resolved) {
+    el.innerHTML = '<div class="note" style="margin-top:10px">📊 <b>Accuracy রিপোর্ট:</b> এখনো যাচাই করা সিগন্যাল নেই — সিগন্যাল এলে expiry শেষে নিজে নিজে যাচাই হয়ে এখানে রিপোর্ট জমবে।</div>';
+    return;
+  }
+  const bnH = h => String(h).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const expLine = r.byExpiry.map(b => `${bnH(b.key)} মিনিট: ${bnH(b.pct)}% (${bnH(b.w)}/${bnH(b.tot)})`).join(' · ');
+  el.innerHTML = `<div class="acc-grid">
+    <div class="acc-cell"><div class="v ${r.winRate >= 55 ? 'up' : r.winRate < 45 ? 'down' : ''}">${bnH(r.winRate)}%</div><div class="k">সব মিলিয়ে উইন রেট<br>${bnH(r.wins)} WIN / ${bnH(r.losses)} LOSS</div></div>
+    <div class="acc-cell"><div class="v" style="font-size:20px">${r.bestPair ? r.bestPair.key : '—'}</div><div class="k">সেরা পেয়ার${r.bestPair ? `<br>${bnH(r.bestPair.pct)}% (${bnH(r.bestPair.w)}/${bnH(r.bestPair.tot)})` : '<br>কমপক্ষে ৩টা যাচাই লাগবে'}</div></div>
+    <div class="acc-cell"><div class="v" style="font-size:20px">${r.bestHour ? bnH(r.bestHour.key) + ':০০' : '—'}</div><div class="k">সেরা সময় (ঢাকা)${r.bestHour ? `<br>${bnH(r.bestHour.pct)}% (${bnH(r.bestHour.w)}/${bnH(r.bestHour.tot)})` : '<br>কমপক্ষে ৩টা যাচাই লাগবে'}</div></div>
+    <div class="acc-cell"><div class="v" style="font-size:20px">${bnH(r.unverified)}</div><div class="k">যাচাই হয়নি<br>ওই সময়ে প্রাইস পাওয়া যায়নি</div></div>
+  </div>
+  <div class="note" style="margin-top:8px">Expiry অনুযায়ী: ${expLine} — অতীতের হিসাব, ভবিষ্যতের গ্যারান্টি না।</div>`;
 }
 function renderHistory() {
   const h = loadHistory();
@@ -1239,14 +1308,16 @@ function renderHistory() {
   if (!resolved.length) wr.textContent = 'এখনো যাচাই করা সিগন্যাল নেই — ৫ মিনিট পর ফলাফল আসবে';
   else wr.textContent = `উইন রেট: ${Math.round((wins / resolved.length) * 100)}%  (${wins} WIN / ${resolved.length - wins} LOSS — মোট ${resolved.length}টি যাচাই করা সিগন্যাল)`;
   renderPairWinRate(resolved);
+  renderAccuracy();
   const el = $('histList');
   if (!h.length) { el.innerHTML = '<div class="note">এখনো কোনো সিগন্যাল লগ হয়নি।</div>'; return; }
   el.innerHTML = h.map(e => {
     const badge = e.outcome === 'WIN' ? '<span class="win-badge win">WIN ✅</span>' :
-      e.outcome === 'LOSS' ? '<span class="win-badge loss">LOSS ❌</span>' : '<span class="win-badge pend">অপেক্ষা…</span>';
+      e.outcome === 'LOSS' ? '<span class="win-badge loss">LOSS ❌</span>' :
+      e.outcome === 'UNVERIFIED' ? '<span class="win-badge pend">যাচাই হয়নি</span>' : '<span class="win-badge pend">অপেক্ষা…</span>';
     return `<div class="hist-row"><span class="t">${dhakaDateTime(e.t)}</span><b>${e.pair}</b>
       <span class="${e.dir === 'CALL' ? 'up' : 'down'}" style="font-weight:800">${e.dir === 'CALL' ? '▲ CALL' : '▼ PUT'}</span>
-      <span>${e.conf}%</span><span style="color:#93a2c0">@ ${e.price}</span><span style="margin-left:auto">${badge}</span></div>`;
+      <span>${e.conf}%</span><span style="color:#93a2c0">expiry ${e.exp || 5} মি · @ ${e.price}</span><span style="margin-left:auto">${badge}</span></div>`;
   }).join('');
 }
 function renderPairWinRate(resolved) {
@@ -1288,8 +1359,8 @@ function downloadCSV(filename, rows) {
 function exportHistoryCSV() {
   const h = loadHistory();
   if (!h.length) { alert('হিস্ট্রি খালি — আগে সিগন্যাল আসতে দাও।'); return; }
-  downloadCSV('tradepulse-signal-history.csv', [['Time (Dhaka)', 'Pair', 'Direction', 'Confidence %', 'Price at signal', 'Timeframe', 'Outcome'],
-    ...h.map(e => [new Date(e.t).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }), e.pair, e.dir, e.conf, e.price, e.tf || '', e.outcome || 'PENDING'])]);
+  downloadCSV('tradepulse-signal-history.csv', [['Time (Dhaka)', 'Pair', 'Direction', 'Quality %', 'Expiry (min)', 'Price at signal', 'Timeframe', 'Outcome'],
+    ...h.map(e => [new Date(e.t).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }), e.pair, e.dir, e.conf, e.exp || 5, e.price, e.tf || '', e.outcome || 'PENDING'])]);
 }
 
 /* ================= Strong-signal alert (sound + flash) ================= */
@@ -1325,6 +1396,7 @@ function maybeAlert(label, dir, conf) {
   box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
   $('alertText').textContent = `🔥 STRONG ${dir} — ${label} (${conf}% কনফিডেন্স) · এক্সপায়ারি ${suggestExpiry()} মিনিট`;
   $('alertBanner').classList.add('show');
+  speakSignal(label, dir, suggestExpiry());
 }
 function hideAlert() { $('alertBanner').classList.remove('show'); }
 function toggleSound() {
@@ -1385,6 +1457,7 @@ function tickEarly() {
   box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
   $('alertText').textContent = `⏰ আগাম সিগন্যাল — ${label}: ${dir} (${q}% স্কোর) · এক্সপায়ারি ${exp} মিনিট — পরের ক্যান্ডেলে ট্রেড`;
   $('alertBanner').classList.add('show');
+  speakSignal(label, dir, exp);
   const hn = $('heroNote');
   if (hn) hn.textContent = `⏰ আগাম সিগন্যাল: ${label} ${dir} — ${q}% স্কোর, এক্সপায়ারি ${exp} মিনিট। পরের ক্যান্ডেল শুরু হতেই ট্রেড।`;
 }
@@ -1453,18 +1526,24 @@ async function scanAll() {
     } catch (e) { cs = null; }
     if (cs) {
       const a = analyze(cs.map(x => x.c));
-      if (a) rows.push({ pair: t.key, up: a.up, conf: a.conf, rsi: a.r, score: a.score, src: t.kind === 'bin' ? 'Binance' : 'OTCharts', target: t });
+      if (a) {
+        const dir = a.up ? 'CALL' : 'PUT';
+        const proxy = analyzeProxyFilters(cs, dir);
+        const { q } = computeQuality(cs, dir, a, { pat: detectPattern(cs), sr: supportResistance(cs), ad: adx(cs), div: detectDivergence(cs), tfAgree: null, newsMin: newsProximity(), proxy });
+        rows.push({ pair: t.key, up: a.up, dir, conf: a.conf, q, exp: 2, choppy: classifyRegime(cs, a).choppy, breakoutBlock: proxy.breakoutBlock, rsi: a.r, score: a.score, src: t.kind === 'bin' ? 'Binance' : 'OTCharts', target: t });
+      }
     }
     done++;
   }
-  rows.sort((x, y) => y.score - x.score);
+  rows.sort((x, y) => y.q - x.q);
   const all = rows;
+  renderScanTop(rows);
   body.innerHTML = all.length ? all.map(r => {
     const dir = r.up ? '<span class="up" style="font-weight:800">▲ CALL</span>' : '<span class="down" style="font-weight:800">▼ PUT</span>';
     const click = r.target ? (r.target.kind === 'bin' ? `onclick="selectPair(${PAIRS.indexOf(r.target.p)})"` : `onclick="selectOtc(${OTC_PAIRS.indexOf(r.target.o)})"`) : '';
     return `<tr class="clickable" ${click}><td><b>${r.pair}</b></td><td>${dir}</td><td>${r.conf}%</td><td>${r.rsi.toFixed(1)}</td><td>${r.src}</td></tr>`;
   }).join('') : '<tr><td colspan="5" style="color:#93a2c0">লাইভ সিগন্যাল পাওয়া যায়নি — OTC key / ইন্টারনেট চেক করো।</td></tr>';
-  prog.textContent = `✅ স্ক্যান শেষ — ${rows.length}টি পেয়ারে লাইভ সিগন্যাল পাওয়া গেছে।`;
+  prog.textContent = `✅ স্ক্যান শেষ ${dhakaTime()} (ঢাকা) — ${rows.length}টি পেয়ারে লাইভ ডেটা পাওয়া গেছে।`;
   btn.disabled = false;
 }
 
@@ -1578,13 +1657,13 @@ function addJournal() {
   j.unshift({ t: Date.now(), pair: $('jPair').value, dir: $('jDir').value, exp: $('jExp').value, amt, res: $('jRes').value });
   saveJournal(j);
   $('jAmt').value = '';
-  renderJournal();
+  renderJournal(); renderLossGuard(true);
 }
 function delJournal(i) {
   const j = loadJournal();
   j.splice(i, 1);
   saveJournal(j);
-  renderJournal();
+  renderJournal(); renderLossGuard(false);
 }
 function renderJournal() {
   const j = loadJournal();
@@ -1605,7 +1684,7 @@ function renderJournal() {
     <span class="win-badge ${x.res === 'WIN' ? 'win' : 'loss'}">${x.res === 'WIN' ? 'WIN ✅' : 'LOSS ❌'}</span>
     <button style="margin-left:auto;background:none;border:none;color:#ff4565;cursor:pointer;font-size:15px" onclick="delJournal(${i})" title="মুছে ফেলো">✕</button></div>`).join('');
 }
-function clearJournal() { if (confirm('জার্নালের সব ট্রেড মুছে যাবে — নিশ্চিত?')) { saveJournal([]); renderJournal(); } }
+function clearJournal() { if (confirm('জার্নালের সব ট্রেড মুছে যাবে — নিশ্চিত?')) { saveJournal([]); renderJournal(); renderLossGuard(false); } }
 function exportJournalCSV() {
   const j = loadJournal();
   if (!j.length) { alert('জার্নাল খালি — আগে ট্রেড যোগ করো।'); return; }
@@ -1692,14 +1771,14 @@ async function fetchNewsImpact() {
 function saveOtcKey() {
   const k = $('otcKey').value.trim();
   if (!k) { $('otcStatus').textContent = 'key বসাও আগে।'; return; }
-  otcKey = k;
+  otcKey = k; otcChecked = false; otcLive = false; renderOtcKeyState();
   try { localStorage.setItem('tradepulse_otc_key', k); } catch (e) {}
   $('otcStatus').textContent = 'চেক করা হচ্ছে…';
   $('otcKey').value = '';
   fetchOtc(true);
 }
 function clearOtcKey() {
-  otcKey = '';
+  otcKey = ''; otcLive = false; otcChecked = false; renderOtcKeyState();
   try { localStorage.removeItem('tradepulse_otc_key'); } catch (e) {}
   otcCandles = {}; otcPrices = {};
   $('otcStatus').textContent = 'key মোছা হয়েছে।';
@@ -1742,6 +1821,7 @@ async function fetchOtc(validate) {
       }
     } catch (e) { /* offline or bad key */ }
   }
+  otcLive = ok; otcChecked = true; renderOtcKeyState();
   if (validate) $('otcStatus').textContent = ok ? '✅ key ঠিক আছে — OTC লাইভ ডেটা চালু!' : '❌ key দিয়ে ডেটা আসেনি — key/ইন্টারনেট চেক করো।';
   renderOtcGrid(); renderPairs();
   if (activeOtc >= 0) {
@@ -1751,6 +1831,198 @@ async function fetchOtc(validate) {
     updateHeader();
     refreshExpiryPanel();
   }
+}
+
+/* ================= Advanced features =================
+   1 OTCharts key state · 3 scanner top-3 · 4 Bengali voice alert
+   5 loss guard · 6 London+NY overlap best-time alert.
+   (2 accuracy report lives with signal history above.) */
+
+/* ---- 1. OTCharts key status (key stays in localStorage, sent only to OTCharts) ---- */
+let otcLive = false, otcChecked = false;
+function renderOtcKeyState() {
+  const el = $('otcKeyState');
+  if (!el) return;
+  if (!otcKey) { el.className = 'state-pill bad'; el.textContent = '🔴 key নেই — OTC লাইভ ডেটা বন্ধ (সিগন্যাল অনুমানভিত্তিক)'; }
+  else if (!otcChecked) { el.className = 'state-pill warn'; el.textContent = '🟡 key আছে — যাচাই হচ্ছে…'; }
+  else if (otcLive) { el.className = 'state-pill ok'; el.textContent = '🟢 key আছে — OTC লাইভ ডেটা চালু'; }
+  else { el.className = 'state-pill warn'; el.textContent = '🟠 key আছে কিন্তু ডেটা আসছে না — key/ইন্টারনেট চেক করো'; }
+}
+
+/* ---- 3. All-pair scanner: only the top 3 that truly qualify ---- */
+function pickTopSignals(rows, threshold, newsMin) {
+  if (newsMin != null && Math.abs(newsMin) <= 5) return { top: [], blocked: 'news' };
+  const ok = rows.filter(r => r.q >= threshold && !r.choppy && !r.breakoutBlock);
+  ok.sort((a, b) => b.q - a.q);
+  return { top: ok.slice(0, 3), blocked: null };
+}
+function renderScanTop(rows) {
+  const el = $('scanTop');
+  if (!el) return;
+  const { top, blocked } = pickTopSignals(rows, qualityThreshold, newsProximity());
+  if (!top.length) {
+    el.innerHTML = '<div class="scan-empty">' + (blocked === 'news'
+      ? '📰 বড় নিউজ কাছাকাছি — এখন ভালো সিগন্যাল নেই, অপেক্ষা করো।'
+      : '⏸ এখন ভালো সিগন্যাল নেই — অপেক্ষা করো। স্কোর ' + qualityThreshold + '+ হলেই এখানে জ্বলবে।') + '</div>';
+    return;
+  }
+  const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  el.innerHTML = top.map((r, i) => {
+    const click = r.target ? (r.target.kind === 'bin' ? `onclick="selectPair(${PAIRS.indexOf(r.target.p)})"` : `onclick="selectOtc(${OTC_PAIRS.indexOf(r.target.o)})"`) : '';
+    return `<div class="scan-row ${r.up ? 'call' : 'put'}" ${click}>
+      <span class="rank">#${bn(i + 1)}</span><span class="pair-name">${r.pair}</span>
+      <span class="dir">${r.up ? '▲ UP · CALL' : '▼ DOWN · PUT'}</span>
+      <span class="meta">expiry ${bn(r.exp)} মিনিট · স্কোর ${bn(r.q)}/১০০ · ${r.src}</span></div>`;
+  }).join('');
+}
+
+/* ---- 4. Bengali voice alert (optional, page must stay open) ---- */
+let voiceOn = false;
+try { voiceOn = localStorage.getItem('tradepulse_voice') === 'on'; } catch (e) {}
+function voiceText(label, dir, exp) {
+  const pair = String(label).replace(' (OTC)', ' OTC').replace('/', ' ');
+  const words = { 1: 'এক', 2: 'দুই', 3: 'তিন', 4: 'চার', 5: 'পাঁচ' };
+  return pair + ', ' + (dir === 'CALL' ? 'UP' : 'DOWN') + ', ' + (words[exp] || exp) + ' মিনিট expiry';
+}
+function speakText(text) {
+  try {
+    if (!('speechSynthesis' in window)) return false;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'bn-BD'; u.rate = 0.95;
+    const v = speechSynthesis.getVoices().find(x => /^bn[-_]BD/i.test(x.lang)) ||
+              speechSynthesis.getVoices().find(x => /^bn/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+function speakSignal(label, dir, exp) {
+  if (!voiceOn) return;
+  speakText(voiceText(label, dir, exp));
+}
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  try { localStorage.setItem('tradepulse_voice', voiceOn ? 'on' : 'off'); } catch (e) {}
+  const b = $('voiceBtn');
+  if (b) b.textContent = voiceOn ? '🔊 ভয়েস অ্যালার্ট: চালু' : '🔊 ভয়েস অ্যালার্ট: বন্ধ';
+  if (voiceOn && !speakText('ভয়েস অ্যালার্ট চালু হয়েছে')) {
+    if (b) b.textContent = '🔊 ভয়েস এই ব্রাউজারে নেই';
+  }
+}
+
+/* ---- 5. Loss guard (daily limit + consecutive-loss warning, no martingale) ---- */
+function dhakaDateStr(ts) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts));
+}
+function lossGuardState(journal, limit, todayStr) {
+  const today = journal.filter(x => dhakaDateStr(x.t) === todayStr);
+  let net = 0;
+  today.forEach(x => { net += x.res === 'WIN' ? x.amt * 0.8 : -x.amt; });
+  let consec = 0;
+  for (const x of today) { if (x.res === 'LOSS') consec++; else break; } // journal is newest-first
+  return {
+    trades: today.length, net: Math.round(net * 100) / 100, consecLosses: consec,
+    limit: limit || 0,
+    limitHit: !!(limit && limit > 0 && net <= -limit),
+    warn3: consec >= 3
+  };
+}
+function effectiveLossLimit() {
+  const cfg = lsGet('tradepulse_loss_limit', null) || {};
+  if (cfg.amt > 0) return cfg.amt;
+  const mm = lsGet('tradepulse_mm', null) || {};
+  if (cfg.pct > 0 && mm.bal > 0) return Math.round(mm.bal * cfg.pct) / 100;
+  return 0;
+}
+function saveLossLimit() {
+  const amt = parseFloat($('lgLimitAmt').value) || 0;
+  const pct = parseFloat($('lgLimitPct').value) || 0;
+  lsSet('tradepulse_loss_limit', { amt, pct });
+  renderLossGuard(false);
+}
+function lgQuick(res) {
+  const amt = parseFloat($('lgAmt').value);
+  if (!amt || amt <= 0) { alert('ট্রেডের অ্যামাউন্ট বসাও (যেমন 5)।'); return; }
+  const label = activeOtc >= 0 ? OTC_PAIRS[activeOtc].label : PAIRS[active].sym;
+  const j = loadJournal();
+  j.unshift({ t: Date.now(), pair: label, dir: 'CALL', exp: suggestExpiry(), amt, res });
+  saveJournal(j);
+  renderJournal();
+  renderLossGuard(true);
+}
+function renderLossGuard(announce) {
+  const st = $('lgStatus'), warn = $('lgWarn');
+  if (!st || !warn) return;
+  const g = lossGuardState(loadJournal(), effectiveLossLimit(), dhakaDateStr(Date.now()));
+  const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  st.innerHTML = 'আজকের ট্রেড: ' + bn(g.trades) + 'টি · নেট: <span class="' + (g.net >= 0 ? 'up' : 'down') + '">' +
+    (g.net >= 0 ? '+' : '−') + '$' + bn(Math.abs(g.net).toFixed(2)) + '</span>' +
+    (g.limit ? ' · loss limit: $' + bn(g.limit.toFixed(2)) : ' · <span style="color:#ffb020">loss limit সেট করা নেই — উপরে সেট করো</span>') +
+    (g.consecLosses ? ' · পরপর হার: ' + bn(g.consecLosses) + 'টা' : '');
+  let msg = '', cls = '';
+  if (g.limitHit) { msg = '🛑 আজকের loss limit শেষ — আজ আর ট্রেড নয়। কাল নতুন করে শুরু করো।'; cls = 'red'; }
+  else if (g.warn3) { msg = '⚠️ পরপর ৩টা হার — বিরতি নাও। স্টেক বাড়িও না, মাথা ঠান্ডা করে পরে দেখো।'; cls = 'amber'; }
+  warn.className = 'lg-warn' + (msg ? ' show ' + cls : '');
+  warn.textContent = msg;
+  if (announce && msg) {
+    $('alertText').textContent = msg;
+    $('alertBanner').classList.add('show');
+    beep();
+    if (voiceOn) speakText(g.limitHit ? 'আজকের লস লিমিট শেষ। আজ আর ট্রেড নয়।' : 'পরপর তিনটা হার। বিরতি নাও।');
+  }
+}
+
+/* ---- 6. Best time: London + New York overlap (approx 19:00-23:00 Dhaka) ---- */
+let overlapAlertOn = true, prevOverlap = null, lastOverlapKey = '';
+try { overlapAlertOn = localStorage.getItem('tradepulse_overlap_alert') !== 'off'; } catch (e) {}
+function sessionStatus(mins) {
+  const S = [
+    { n: 'সিডনি', from: 3 * 60, to: 12 * 60 },
+    { n: 'টোকিও', from: 6 * 60, to: 15 * 60 },
+    { n: 'লন্ডন', from: 14 * 60, to: 23 * 60 },
+    { n: 'নিউইয়র্ক', from: 19 * 60, to: 28 * 60 } // wraps past midnight
+  ];
+  const open = S.filter(s => {
+    const m = mins < s.from && s.to > 1440 ? mins + 1440 : mins;
+    return m >= s.from && m < s.to;
+  }).map(s => s.n);
+  const overlap = mins >= 19 * 60 && mins < 23 * 60;
+  return {
+    open, overlap,
+    minsToOverlap: overlap ? 0 : (19 * 60 - mins + 1440) % 1440,
+    minsToOverlapEnd: overlap ? 23 * 60 - mins : null
+  };
+}
+function toggleOverlapAlert() {
+  overlapAlertOn = !overlapAlertOn;
+  try { localStorage.setItem('tradepulse_overlap_alert', overlapAlertOn ? 'on' : 'off'); } catch (e) {}
+  const b = $('overlapAlertBtn');
+  if (b) b.textContent = overlapAlertOn ? '🔔 Overlap অ্যালার্ট: চালু' : '🔔 Overlap অ্যালার্ট: বন্ধ';
+}
+function renderOverlap() {
+  const el = $('overlapInfo');
+  if (!el) return;
+  const st = sessionStatus(dhakaWeekdayMinutes() % 1440);
+  const key = (st.overlap ? 'O' : 'W') + (st.overlap ? st.minsToOverlapEnd : st.minsToOverlap);
+  if (prevOverlap === false && st.overlap && overlapAlertOn) {
+    $('alertText').textContent = '🔥 সেরা সময় শুরু — London+New York overlap (সন্ধ্যা ~৭টা–রাত ~১১টা, ঢাকা)। এখন volatility সবচেয়ে বেশি।';
+    $('alertBanner').classList.add('show');
+    beep();
+    if (voiceOn) speakText('সেরা ট্রেডিং সময় শুরু হয়েছে।');
+  }
+  prevOverlap = st.overlap;
+  if (key === lastOverlapKey) return;
+  lastOverlapKey = key;
+  el.innerHTML = st.overlap
+    ? '🔥 <span class="fire">সেরা সময় চলছে</span> — London+New York overlap, শেষ হতে বাকি ~' + formatSwitchCountdown(st.minsToOverlapEnd) + ' (রাত ~১১টা, ঢাকা)'
+    : '🔥 সেরা সময় (London+New York overlap সন্ধ্যা ~৭টা–রাত ~১১টা) শুরু হতে বাকি ~' + formatSwitchCountdown(st.minsToOverlap) +
+      (st.open.length ? ' · এখন খোলা: ' + st.open.join(', ') : ' · এখন কোনো বড় সেশন খোলা নেই');
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Object.assign(module.exports || {}, {
+    accuracyReport, pickTopSignals, voiceText, lossGuardState, sessionStatus, dhakaDateStr
+  });
 }
 
 /* ================= Timeframe buttons ================= */
@@ -1771,7 +2043,13 @@ const _thv = $('scoreThresholdVal'); if (_thv) _thv.textContent = qualityThresho
 const _eab = $('earlyAlertBtn'); if (_eab) _eab.textContent = earlyAlertOn ? '⏰ আগাম অ্যালার্ট: চালু' : '⏰ আগাম অ্যালার্ট: বন্ধ';
 const _mm = lsGet('tradepulse_mm', null);
 if (_mm) { if ($('mmBalance')) $('mmBalance').value = _mm.bal; if ($('mmRisk')) $('mmRisk').value = _mm.risk; }
-renderPairs(); renderOtcGrid(); updateHeader(); tickClock(); loadTV(); loadCalendar();
+renderPairs(); renderOtcGrid(); renderOtcKeyState(); updateHeader(); tickClock(); loadTV(); loadCalendar();
+const _vb = $('voiceBtn'); if (_vb) _vb.textContent = voiceOn ? '🔊 ভয়েস অ্যালার্ট: চালু' : '🔊 ভয়েস অ্যালার্ট: বন্ধ';
+const _oab = $('overlapAlertBtn'); if (_oab) _oab.textContent = overlapAlertOn ? '🔔 Overlap অ্যালার্ট: চালু' : '🔔 Overlap অ্যালার্ট: বন্ধ';
+const _lg = lsGet('tradepulse_loss_limit', null);
+if (_lg) { if ($('lgLimitAmt') && _lg.amt) $('lgLimitAmt').value = _lg.amt; if ($('lgLimitPct') && _lg.pct) $('lgLimitPct').value = _lg.pct; }
+renderLossGuard(false);
+setTimeout(scanAll, 4000); // first top-3 scan shortly after load
 refreshEngine(); computeConfluence(); renderPattern(); renderHistory(); renderJournal(); fillJournalPairs(); renderHeatmap(); renderRanking(false);
 fetchFx(); fetchGold(); fetchCryptoPrices(); fetchOtc(); fetchNewsImpact(); fetchOrderFlow(true); refreshExpiryPanel();
 setInterval(tickClock, 1000);
@@ -1786,6 +2064,7 @@ setInterval(computeConfluence, 60000);
 setInterval(fetchOtc, 60000);
 setInterval(renderRanking, 60000);
 setInterval(resolveOutcomes, 30000);
+setInterval(scanAll, 120000);
 setInterval(fetchNewsImpact, 30 * 60 * 1000);
 
 /* PWA: service worker (only on http/https — not file:// previews) */
