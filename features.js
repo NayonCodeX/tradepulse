@@ -1,5 +1,6 @@
 /* TradePulse advanced features: OTCharts key state, top-3 scanner,
-   Bengali voice alert, loss guard, London+NY overlap alert.
+   Bengali voice alert, loss guard, London+NY overlap alert,
+   "ভালো মার্কেট" announcement (which market is good, named).
    Loaded before app.js; uses its helpers ($, lsGet, journal, alerts)
    at call time. Split out so each file stays under deploy limits. */
 "use strict";
@@ -20,6 +21,7 @@ function renderOtcKeyState() {
 }
 
 /* ---- 3. All-pair scanner: only the top 3 that truly qualify ---- */
+let lastScanAt = 0; // when the scanner last produced rows (freshness for best-market pick)
 function pickTopSignals(rows, threshold, newsMin) {
   if (newsMin != null && Math.abs(newsMin) <= 5) return { top: [], blocked: 'news' };
   const ok = rows.filter(r => r.q >= threshold && !r.choppy && !r.breakoutBlock);
@@ -28,6 +30,7 @@ function pickTopSignals(rows, threshold, newsMin) {
 }
 function renderScanTop(rows) {
   lastScanRows = rows || [];
+  lastScanAt = Date.now();
   if (typeof renderCompare === 'function') renderCompare();
   const el = $('scanTop');
   if (!el) return;
@@ -36,6 +39,7 @@ function renderScanTop(rows) {
     el.innerHTML = '<div class="scan-empty">' + (blocked === 'news'
       ? '📰 বড় নিউজ কাছাকাছি — এখন ভালো সিগন্যাল নেই, অপেক্ষা করো।'
       : '⏸ এখন ভালো সিগন্যাল নেই — অপেক্ষা করো। স্কোর ' + qualityThreshold + '+ হলেই এখানে জ্বলবে।') + '</div>';
+    refreshBestMarketBar();
     return;
   }
   const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
@@ -46,15 +50,97 @@ function renderScanTop(rows) {
       <span class="dir">${r.up ? '▲ UP · CALL' : '▼ DOWN · PUT'}</span>
       <span class="meta">expiry ${bn(r.exp)} মিনিট · স্কোর ${bn(r.q)}/১০০ · ${r.src}</span></div>`;
   }).join('');
+  refreshBestMarketBar();
+}
+
+/* ---- 3b. "ভালো মার্কেট" announcement: when a signal fires, name the
+   good market — pair name + OTC / Real Market tag, Quotex-style.
+   Scanner top pick (when fresh) vs the selected pair's own signal,
+   whichever is stronger; honest "none" when nothing qualifies.
+   Type comes from the pair's own label/data source, never guessed:
+   OTC-labelled / OTCharts-fed = OTC, Binance/real-data = Real Market,
+   unknown = no tag. ---- */
+const SCAN_FRESH_MS = 5 * 60 * 1000;
+function marketTypeOf(pair, src, kind) {
+  if (kind === 'otc' || src === 'OTCharts' || /\(OTC\)/.test(String(pair || ''))) return 'OTC';
+  if (kind === 'bin' || src === 'Binance') return 'Real Market';
+  return null;
+}
+function marketDisplayName(m) {
+  if (!m || !m.pair) return '';
+  if (!m.type) return m.pair;
+  if (m.pair.indexOf('(' + m.type + ')') >= 0) return m.pair; // label already tagged
+  return m.pair + ' (' + m.type + ')';
+}
+function bestMarketPick(scanRows, threshold, newsMin, now, scanAt) {
+  if (!scanRows || !scanRows.length || !scanAt || now - scanAt > SCAN_FRESH_MS) return null;
+  const { top } = pickTopSignals(scanRows, threshold, newsMin);
+  if (!top.length) return null;
+  const r = top[0];
+  return {
+    pair: r.pair, dir: r.dir || (r.up ? 'CALL' : 'PUT'), exp: r.exp || 2, q: r.q,
+    type: marketTypeOf(r.pair, r.src, r.target && r.target.kind)
+  };
+}
+function announceMarket(input) {
+  // input: {scanRows, scanAt, now, threshold, newsMin, selected, oneMinBlocked}
+  // selected: {pair, dir, exp, q, type} | null (the firing signal, if any)
+  const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  if (input.oneMinBlocked) {
+    return { kind: 'none', market: null,
+      text: '⏸ এখন কোনো মার্কেট ভালো না — ১ মিনিট মোডে এই candle ছেড়ে দাও, অপেক্ষা করো।' };
+  }
+  const pick = bestMarketPick(input.scanRows, input.threshold, input.newsMin, input.now, input.scanAt);
+  const sel = input.selected && input.selected.pair ? input.selected : null;
+  let market = null, kind = 'none';
+  if (pick && (!sel || pick.q >= sel.q)) { market = pick; kind = 'best'; }
+  else if (sel) { market = sel; kind = 'selected'; }
+  if (!market) {
+    return { kind: 'none', market: null,
+      text: '⏸ এখন কোনো মার্কেট ভালো না — অপেক্ষা করো।' };
+  }
+  const dirTxt = market.dir === 'CALL' ? 'UP · CALL' : 'DOWN · PUT';
+  return { kind, market,
+    text: '🏆 ভালো মার্কেট: ' + marketDisplayName(market) + ' — ' + dirTxt +
+      ', expiry ' + bn(market.exp) + ' মিনিট, স্কোর ' + bn(market.q) };
+}
+let currentBestMarket = null; // last announcement {kind, market, text}
+function renderBestMarket(selected, oneMinBlocked) {
+  const ann = announceMarket({
+    scanRows: (typeof lastScanRows !== 'undefined' ? lastScanRows : []),
+    scanAt: lastScanAt, now: Date.now(),
+    threshold: qualityThreshold, newsMin: newsProximity(),
+    selected: selected || null, oneMinBlocked: !!oneMinBlocked
+  });
+  currentBestMarket = ann;
+  const el = $('bestMarketBar');
+  if (el) {
+    el.className = 'best-market ' + (ann.market ? (ann.market.dir === 'CALL' ? 'call' : 'put') : 'none');
+    el.innerHTML = ann.text +
+      '<small>সিগন্যাল এলে এখানে বলা হবে কোন মার্কেটটা এখন সবচেয়ে ভালো — নাম আর OTC/Real Marketসহ। স্ক্যানার আর এখনকার সিগন্যাল মিলিয়ে ঠিক হয়; ভালো না হলে সৎভাবে অপেক্ষা করতে বলবে।</small>';
+  }
+  return ann;
+}
+function refreshBestMarketBar() {
+  const sel = (typeof currentSignal !== 'undefined' && currentSignal)
+    ? { pair: currentSignal.pair, dir: currentSignal.dir, exp: currentSignal.exp, q: currentSignal.q, type: currentSignal.type }
+    : null;
+  // ১ মিনিট মোডে gate পাস করা সিগন্যাল না থাকলে কোনো মার্কেটের নাম বলা হবে না
+  const blocked = !sel && typeof oneMinMode !== 'undefined' && oneMinMode;
+  return renderBestMarket(sel, blocked);
 }
 
 /* ---- 4. Bengali voice alert (optional, page must stay open) ---- */
 let voiceOn = false;
 try { voiceOn = localStorage.getItem('tradepulse_voice') === 'on'; } catch (e) {}
-function voiceText(label, dir, exp) {
-  const pair = String(label).replace(' (OTC)', ' OTC').replace('/', ' ');
+function voiceText(label, dir, exp, type) {
+  // "ভালো মার্কেট EUR USD OTC, UP, দুই মিনিট expiry" /
+  // "ভালো মার্কেট BTC USD Real Market, UP, ..."
+  let pair = String(label).replace(/\s*\((OTC|Real Market)\)\s*/g, ' ').replace('/', ' ').trim();
+  const tag = type || marketTypeOf(label, null, null);
+  if (tag) pair += ' ' + tag;
   const words = { 1: 'এক', 2: 'দুই', 3: 'তিন', 4: 'চার', 5: 'পাঁচ' };
-  return pair + ', ' + (dir === 'CALL' ? 'UP' : 'DOWN') + ', ' + (words[exp] || exp) + ' মিনিট expiry';
+  return 'ভালো মার্কেট ' + pair + ', ' + (dir === 'CALL' ? 'UP' : 'DOWN') + ', ' + (words[exp] || exp) + ' মিনিট expiry';
 }
 function speakText(text) {
   try {
@@ -69,9 +155,9 @@ function speakText(text) {
     return true;
   } catch (e) { return false; }
 }
-function speakSignal(label, dir, exp) {
+function speakSignal(label, dir, exp, type) {
   if (!voiceOn) return;
-  speakText(voiceText(label, dir, exp));
+  speakText(voiceText(label, dir, exp, type));
 }
 function toggleVoice() {
   voiceOn = !voiceOn;
@@ -371,7 +457,11 @@ function renderDailySummary() {
 let currentSignal = null;
 function signalCopyText(s) {
   if (!s) return '';
+  const best = s.bestMarket
+    ? marketDisplayName({ pair: s.bestMarket, type: s.bestType || null })
+    : marketDisplayName({ pair: s.pair, type: s.type || marketTypeOf(s.pair, null, null) });
   return '🎯 TradePulse সিগন্যাল\n' +
+    '🏆 ভালো মার্কেট: ' + best + '\n' +
     'পেয়ার: ' + s.pair + '\n' +
     'দিক: ' + (s.dir === 'CALL' ? 'UP ▲ CALL (BUY)' : 'DOWN ▼ PUT (SELL)') + '\n' +
     'Expiry: ' + s.exp + ' মিনিট\n' +
@@ -432,7 +522,8 @@ function initTheme() { applyTheme(tpTheme); renderCopyBtn(); }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = Object.assign(module.exports || {}, {
     accuracyReport, pickTopSignals, voiceText, lossGuardState, sessionStatus, dhakaDateStr,
-    signalHistory24h, compareVerdict, dailySummary, signalCopyText, validTheme, nextTheme, patternSvg
+    signalHistory24h, compareVerdict, dailySummary, signalCopyText, validTheme, nextTheme, patternSvg,
+    marketTypeOf, marketDisplayName, bestMarketPick, announceMarket
   });
 }
 

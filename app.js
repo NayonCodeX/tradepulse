@@ -1003,6 +1003,8 @@ function setWaiting(note) {
   heroFacts('—', null, null, null);
   oneMinState = { pass: false, dir: null, reason: note || 'ডেটা আসছে…' };
   renderOneMinStatus();
+  currentSignal = null; renderCopyBtn();
+  renderBestMarket(null, oneMinMode);
 }
 function heroFacts(regimeLabel, pat, newsMin, proxy) {
   const hr = $('heroRegime'); if (hr) hr.textContent = regimeLabel || '—';
@@ -1117,6 +1119,8 @@ function updateSignal(c, source) {
     $('reasonList').innerHTML = qReasons.map(r => `<div>• ${r}</div>`).join('') || '—';
     $('srcLine').innerHTML = 'সিগন্যালের উৎস: <b>' + source + '</b> — কোয়ালিটি স্কোর ' + q + '। কোনো সিগন্যালই ১০০% না।';
     $('lastUpd').textContent = dhakaTime();
+    currentSignal = null; renderCopyBtn();
+    renderBestMarket(null, oneMinMode && !gate.pass);
     return;
   }
   const box = $('signalBox');
@@ -1154,6 +1158,14 @@ function updateSignal(c, source) {
   }).join('');
   $('srcLine').innerHTML = 'সিগন্যালের উৎস: <b>' + source + '</b> — কোয়ালিটি স্কোর ' + q + '/১০০ (ইন্ডিকেটর + প্যাটার্ন + সাপোর্ট/রেজিস্ট্যান্স + ট্রেন্ড + টাইমফ্রেম একমত)। কোনো সিগন্যালই ১০০% না।';
   $('lastUpd').textContent = dhakaTime();
+  // ভালো মার্কেট ঘোষণা: কোন মার্কেট ভালো, নাম + OTC/Real Market ট্যাগসহ
+  const selType = activeOtc >= 0 ? 'OTC' : 'Real Market';
+  const ann = renderBestMarket({ pair: label, dir, exp, q, type: selType }, false);
+  currentSignal = { pair: label, dir, exp, q, type: selType,
+    bestMarket: ann.market ? ann.market.pair : label,
+    bestType: ann.market ? ann.market.type : selType,
+    timeStr: dhakaTime() };
+  renderCopyBtn();
   // History + strong alert (quality score)
   logSignal(label, dir, q, a.last, tf);
   maybeAlert(label, dir, q);
@@ -1180,6 +1192,8 @@ function showTvSignalNote() {
   heroFacts('—', null, newsProximity());
   oneMinState = { pass: false, dir: null, reason: '১ মিনিট মোড: এই পেয়ারে ক্যান্ডেল ডেটা নেই — BTC/ETH বেছে নাও বা OTC key বসাও, এই candle ছেড়ে দাও।' };
   renderOneMinStatus();
+  currentSignal = null; renderCopyBtn();
+  renderBestMarket(null, oneMinMode);
 }
 async function refreshEngine() {
   if (activeOtc >= 0) { fetchOtc(); return; }
@@ -1503,9 +1517,13 @@ function maybeAlert(label, dir, conf) {
   beep();
   const box = $('signalBox');
   box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
-  $('alertText').textContent = `🔥 STRONG ${dir} — ${label} (${conf}% কনফিডেন্স) · এক্সপায়ারি ${suggestExpiry()} মিনিট`;
+  // কোন মার্কেট ভালো — নাম + OTC/Real Market ট্যাগসহ ঘোষণা
+  const selType = activeOtc >= 0 ? 'OTC' : 'Real Market';
+  const ann = renderBestMarket({ pair: label, dir, exp: suggestExpiry(), q: conf, type: selType }, false);
+  const m = ann.market || { pair: label, dir, exp: suggestExpiry(), q: conf, type: selType };
+  $('alertText').textContent = `🔥 STRONG ${m.dir} — 🏆 ভালো মার্কেট: ${marketDisplayName(m)} (${m.q}% স্কোর) · এক্সপায়ারি ${m.exp} মিনিট`;
   $('alertBanner').classList.add('show');
-  speakSignal(label, dir, suggestExpiry());
+  speakSignal(m.pair, m.dir, m.exp, m.type);
 }
 function hideAlert() { $('alertBanner').classList.remove('show'); }
 function toggleSound() {
@@ -1574,11 +1592,15 @@ function tickEarly() {
   beep();
   const box = $('signalBox');
   box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
-  $('alertText').textContent = `⏰ আগাম সিগন্যাল — ${label}: ${dir} (${q}% স্কোর) · এক্সপায়ারি ${exp} মিনিট — পরের ক্যান্ডেলে ট্রেড`;
+  // কোন মার্কেট ভালো — নাম + OTC/Real Market ট্যাগসহ ঘোষণা
+  const selType = activeOtc >= 0 ? 'OTC' : 'Real Market';
+  const ann = renderBestMarket({ pair: label, dir, exp, q, type: selType }, false);
+  const m = ann.market || { pair: label, dir, exp, q, type: selType };
+  $('alertText').textContent = `⏰ আগাম সিগন্যাল — 🏆 ভালো মার্কেট: ${marketDisplayName(m)}: ${m.dir} (${m.q}% স্কোর) · এক্সপায়ারি ${m.exp} মিনিট — পরের ক্যান্ডেলে ট্রেড`;
   $('alertBanner').classList.add('show');
-  speakSignal(label, dir, exp);
+  speakSignal(m.pair, m.dir, m.exp, m.type);
   const hn = $('heroNote');
-  if (hn) hn.textContent = `⏰ আগাম সিগন্যাল: ${label} ${dir} — ${q}% স্কোর, এক্সপায়ারি ${exp} মিনিট। পরের ক্যান্ডেল শুরু হতেই ট্রেড।`;
+  if (hn) hn.textContent = `⏰ আগাম সিগন্যাল: 🏆 ভালো মার্কেট ${marketDisplayName(m)} ${m.dir} — ${m.q}% স্কোর, এক্সপায়ারি ${m.exp} মিনিট। পরের ক্যান্ডেল শুরু হতেই ট্রেড।`;
 }
 
 /* ================= Best-pair ranking (live, OTC) ================= */
