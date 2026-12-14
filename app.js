@@ -2026,5 +2026,30 @@ setInterval(resolveOutcomes, 30000);
 setInterval(scanAll, 120000);
 setInterval(fetchNewsImpact, 30 * 60 * 1000);
 
-/* PWA: service worker (only on http/https — not file:// previews) */
-if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+/* PWA: service worker + self-update (only on http/https — not file:// previews).
+   When a new version takes over, reload ONCE automatically so Master always
+   sees the latest app without clearing cache. sessionStorage flag prevents
+   reload loops; first install (no previous controller) never reloads. */
+var APP_VERSION = 'v13';
+function shouldReloadForUpdate(hadController, alreadyReloaded) {
+  return !!hadController && !alreadyReloaded;
+}
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    var done = false;
+    try { done = sessionStorage.getItem('tp_sw_reloaded') === '1'; } catch (e) {}
+    if (shouldReloadForUpdate(hadController, done)) {
+      try { sessionStorage.setItem('tp_sw_reloaded', '1'); } catch (e) {}
+      location.reload();
+    }
+  });
+  navigator.serviceWorker.register('sw.js').then(function (reg) {
+    function checkUpdate() { try { reg.update(); } catch (e) {} }
+    checkUpdate();
+    setInterval(checkUpdate, 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') checkUpdate();
+    });
+  }).catch(function () {});
+}

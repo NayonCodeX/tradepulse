@@ -1,9 +1,11 @@
-/* TradePulse service worker — PWA offline support.
-   Caches the app shell (page, manifest, icons) so the tool opens without
-   internet. Live market data (TradingView, Binance, exchangerate-api,
-   gold-api, OTCharts, ForexFactory) is NEVER cached — it always comes
-   from the network, and the page shows its offline fallbacks when it can't. */
-const CACHE = 'tradepulse-v12';
+/* TradePulse service worker — PWA offline support + self-update.
+   App shell (page + scripts) is NETWORK-FIRST: when online the phone always
+   gets the newest version; the cache is only an offline fallback. Live
+   market data (TradingView, Binance, exchangerate-api, gold-api, OTCharts,
+   ForexFactory) is NEVER cached. On install the new worker takes over
+   immediately (skipWaiting + clients.claim) and the page reloads once, so
+   Master never has to clear cache by hand. */
+const CACHE = 'tradepulse-v13';
 const SHELL = ['index.html', 'app.js', 'features.js', 'orderflow.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -13,9 +15,10 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    caches.keys()
+      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', e => {
@@ -29,6 +32,25 @@ self.addEventListener('fetch', e => {
       url.hostname.indexOf('otcharts.com') !== -1 ||
       url.hostname.indexOf('faireconomy.media') !== -1 ||
       url.hostname.indexOf('s3.tradingview.com') !== -1) return;
+  // Same-origin app shell: network-first so updates arrive by themselves,
+  // cache only when offline. Navigations fall back to cached index.html.
+  if (url.origin === self.location.origin) {
+    e.respondWith(
+      fetch(e.request).then(res => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() =>
+        caches.match(e.request).then(hit => hit || (e.request.mode === 'navigate'
+          ? caches.match('index.html')
+          : Promise.reject(new Error('offline'))))
+      )
+    );
+    return;
+  }
+  // Other cross-origin GETs: cache-first with background refresh.
   e.respondWith(
     caches.match(e.request).then(hit => {
       const net = fetch(e.request).then(res => {
