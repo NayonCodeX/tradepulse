@@ -518,7 +518,7 @@ function applyTheme(t) {
     document.documentElement.dataset.theme = tpTheme;
   }
   const b = typeof document !== 'undefined' ? $('themeBtn') : null;
-  if (b) b.textContent = tpTheme === 'light' ? '🌙 ডার্ক থিম' : '☀️ লাইট থিম';
+  if (b) b.textContent = tpTheme === 'light' ? 'ডার্ক থিম' : 'লাইট থিম';
   return tpTheme;
 }
 function toggleTheme() {

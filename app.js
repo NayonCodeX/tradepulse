@@ -1541,7 +1541,7 @@ function hideAlert() { $('alertBanner').classList.remove('show'); }
 function toggleSound() {
   soundOn = !soundOn;
   try { localStorage.setItem('tradepulse_sound', soundOn ? 'on' : 'off'); } catch (e) {}
-  $('soundBtn').textContent = soundOn ? '🔔 সাউন্ড অন' : '🔇 সাউন্ড অফ';
+  $('soundBtn').textContent = soundOn ? 'সাউন্ড অন' : 'সাউন্ড অফ';
   if (soundOn) beep();
 }
 document.addEventListener('click', ensureAudio, { once: true });
@@ -2004,7 +2004,7 @@ document.querySelectorAll('#tfBtns span').forEach(el => {
 
 /* ================= Init ================= */
 if (otcKey) $('otcKey').placeholder = 'key সেভ করা আছে ✓ (বদলাতে নতুন key বসাও)';
-$('soundBtn').textContent = soundOn ? '🔔 সাউন্ড অন' : '🔇 সাউন্ড অফ';
+$('soundBtn').textContent = soundOn ? 'সাউন্ড অন' : 'সাউন্ড অফ';
 const _thr = $('scoreThreshold'); if (_thr) _thr.value = qualityThreshold;
 const _thv = $('scoreThresholdVal'); if (_thv) _thv.textContent = qualityThreshold;
 const _eab = $('earlyAlertBtn'); if (_eab) _eab.textContent = earlyAlertOn ? '⏰ আগাম অ্যালার্ট: চালু' : '⏰ আগাম অ্যালার্ট: বন্ধ';
