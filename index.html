@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TradePulse — Live Market Analyzer</title>
+<title>TradePulse v16 — Quotex Signal Analyzer by Nayon Ahamed (NayonCodeX)</title>
+<meta name="description" content="TradePulse by Nayon Ahamed (NayonCodeX): Quotex binary options signal analyzer — CALL/PUT, expiry, quality & risk score, scanner, backtest, Dhaka time. No guarantee, honest data.">
 <meta name="theme-color" content="#0a0f1e">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.json">
@@ -1045,6 +1046,51 @@
   @media (prefers-reduced-motion: reduce) {
     .home-head { animation: none; }
   }
+
+  /* ============================================================
+     v16 UNIQUE — Master's Quotex terminal. Design + discipline
+     panel only; every existing ID/feature/JS hook unchanged.
+     Quotex binary only. No SL/TP. No accuracy guarantee.
+     ============================================================ */
+  :root{--v16-a:#00e5a0;--v16-b:#38bdf8;--v16-c:#a78bfa;--v16-gold:#ffcf5c}
+  body{background:
+    radial-gradient(900px 480px at 8% -10%,rgba(0,229,160,.14),transparent 60%),
+    radial-gradient(900px 520px at 96% -8%,rgba(167,139,250,.15),transparent 60%),
+    radial-gradient(700px 420px at 50% 108%,rgba(56,189,248,.10),transparent 65%),
+    linear-gradient(180deg,#0c1428,#070d1d 360px)}
+  .logo{background:linear-gradient(92deg,#fff,#7dd3fc 55%,var(--v16-a));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .logo span{-webkit-text-fill-color:var(--v16-a)}
+  .home-head h1{background:linear-gradient(92deg,#fff 10%,#7dd3fc 48%,var(--v16-a) 78%,var(--v16-gold));-webkit-background-clip:text;background-clip:text}
+  .hero-card{border-radius:30px}
+  .hero-card::before{background:linear-gradient(90deg,var(--v16-a),var(--v16-b),var(--v16-c),var(--v16-gold))}
+  .quick-chip{border-radius:20px}
+  .quick-chip:hover{transform:translateY(-2px)}
+  .v16-wrap{padding:14px 26px 2px;max-width:1460px;margin:0 auto}
+  .v16-panel{position:relative;overflow:hidden;border-radius:26px;padding:20px 22px;
+    background:linear-gradient(160deg,rgba(24,38,72,.88),rgba(10,17,36,.92) 62%);
+    border:1px solid rgba(125,211,252,.28);box-shadow:var(--shadow)}
+  .v16-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
+    background:linear-gradient(90deg,var(--v16-gold),var(--v16-a),var(--v16-b),var(--v16-c))}
+  .v16-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .v16-head h2{font-size:21px;font-weight:900}
+  .v16-session{margin-left:auto;font-size:13px;font-weight:800;padding:7px 13px;border-radius:999px;
+    background:rgba(0,229,160,.12);color:var(--v16-a);border:1px solid rgba(0,229,160,.45)}
+  .v16-sub{color:var(--muted);font-size:13.5px;margin-top:6px;line-height:1.65}
+  .v16-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:15px}
+  .v16-rule{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border-radius:17px;cursor:pointer;
+    background:rgba(7,13,29,.55);border:1px solid rgba(140,170,255,.20);font-size:14px;font-weight:700;line-height:1.45}
+  .v16-rule small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px}
+  .v16-rule input{width:20px;height:20px;flex:none;accent-color:#00d68f;margin-top:1px}
+  .v16-rule.done{border-color:rgba(0,229,160,.65);background:rgba(0,229,160,.10)}
+  .v16-verdict{margin-top:14px;padding:13px 16px;border-radius:16px;font-weight:900;text-align:center;
+    background:rgba(255,176,32,.10);border:1px solid rgba(255,176,32,.45);color:var(--v16-gold)}
+  .v16-verdict.ready{background:rgba(0,229,160,.12);border-color:rgba(0,229,160,.6);color:var(--v16-a)}
+  html[data-theme="light"] .v16-panel{background:linear-gradient(160deg,#fff,#eef3fb);border-color:rgba(30,58,120,.22)}
+  html[data-theme="light"] .v16-rule{background:rgba(255,255,255,.8);border-color:rgba(30,58,120,.18)}
+  @media(max-width:700px){.v16-wrap{padding:12px 14px 0}.v16-panel{padding:17px 15px;border-radius:22px}
+    .v16-session{margin-left:0}.v16-grid{grid-template-columns:1fr 1fr;gap:8px}
+    .v16-rule{padding:11px;font-size:13px}}
+  @media(max-width:420px){.v16-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1070,6 +1116,22 @@
     <button type="button" class="quick-chip" onclick="switchTab('more')"><span class="qic">⚙️</span><span>আরও<small>key, নিউজ, সেটিংস</small></span></button>
   </div>
 </div>
+
+<!-- v16: Master's pre-trade discipline checklist (Quotex only, no guarantee) -->
+<div class="v16-wrap"><section class="v16-panel" aria-label="ট্রেডের আগের চেকলিস্ট">
+  <div class="v16-head"><h2>🧭 ট্রেডের আগে মাস্টারের চেকলিস্ট</h2>
+  <span class="v16-session" id="v16Session">🕐 ঢাকা সেশন হিসাব হচ্ছে…</span></div>
+  <p class="v16-sub">সিগন্যাল এলেই ট্রেড নয় — নিচের ৬টা মিললে তবেই ভাবো। একটা না মিললে অপেক্ষা করাই সেরা ট্রেড। এটা শৃঙ্খলার গাইড, লাভের গ্যারান্টি না।</p>
+  <div class="v16-grid" id="v16Grid">
+    <label class="v16-rule"><input type="checkbox" data-v16="score"><span>কোয়ালিটি স্কোর ৬৫+<small>দুর্বল সিগন্যাল ছেড়ে দাও</small></span></label>
+    <label class="v16-rule"><input type="checkbox" data-v16="trend"><span>ট্রেন্ডের দিকে ট্রেড<small>রেজিম + EMA একমত কিনা দেখো</small></span></label>
+    <label class="v16-rule"><input type="checkbox" data-v16="news"><span>বড় নিউজ কাছাকাছি নেই<small>নিউজের সময় বাজার এলোমেলো হয়</small></span></label>
+    <label class="v16-rule"><input type="checkbox" data-v16="risk"><span>রিস্ক স্কোর কম<small>বেশি রিস্ক = ট্রেড বাদ বা stake কম</small></span></label>
+    <label class="v16-rule"><input type="checkbox" data-v16="stake"><span>Stake ব্যালান্সের ছোট অংশ<small>এক ট্রেডে সব টাকা নয়, martingale নয়</small></span></label>
+    <label class="v16-rule"><input type="checkbox" data-v16="mind"><span>মন শান্ত, লসের রাগ নেই<small>পরপর হারলে বিরতি — loss guard মানো</small></span></label>
+  </div>
+  <div class="v16-verdict" id="v16Verdict">⏸ এখনো সব মেলেনি — অপেক্ষা করো</div>
+</section></div>
 <!-- Signal hero: the trading view — big signal, quality, countdown, early alert -->
 <div class="hero">
   <div class="hero-card wait" id="heroCard">
@@ -1488,7 +1550,7 @@
   ডেটা: TradingView (চার্ট ও অ্যানালাইসিস), Binance পাবলিক API (ক্রিপ্টো), exchangerate-api (ফরেক্স রেট), gold-api (সোনা), OTCharts (Quotex OTC — key থাকলে), ForexFactory (নিউজ ক্যালেন্ডার)।
   <br>OTC key না থাকলে OTC সিগন্যাল আসল মার্কেটের ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে পার্থক্য থাকতে পারে। আসল OTC ক্যান্ডেল পেতে OTCharts key বসাও।
   <br>Made by Nayon Ahamed · NayonCodeX — <a href="https://github.com/NayonCodeX" style="color:#38bdf8">GitHub</a> · <a href="https://facebook.com/NayonAhamedOfficial" style="color:#38bdf8">Facebook</a>
-  <br><span id="appVersion">🔄 ভার্সন v15 — নতুন আপডেট এলে অ্যাপ নিজে নিজেই আপডেট হয়ে যাবে, cache মোছা লাগবে না</span>
+  <br><span id="appVersion">🔄 ভার্সন v16 — নতুন আপডেট এলে অ্যাপ নিজে নিজেই আপডেট হয়ে যাবে, cache মোছা লাগবে না</span>
 </div>
 </div>
 
@@ -1505,5 +1567,32 @@
 <script src="app.js"></script>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="upgrade.js"></script>
+
+<script>
+/* v16 checklist + Dhaka session guide. No market data, no signal logic. */
+(function(){
+  var boxes=[].slice.call(document.querySelectorAll('[data-v16]'));
+  var verdict=document.getElementById('v16Verdict');
+  function paint(){
+    var done=0;
+    boxes.forEach(function(b){ b.closest('.v16-rule').classList.toggle('done',b.checked); if(b.checked)done++; });
+    try{localStorage.setItem('tradepulse_v16_check',JSON.stringify(boxes.map(function(b){return b.checked;})));}catch(e){}
+    if(done===boxes.length){verdict.textContent='✅ ৬/৬ মিলেছে — তবু নিজের সিদ্ধান্তে, ছোট stake-এ ভাবো';verdict.classList.add('ready');}
+    else{verdict.textContent='⏸ '+done+'/৬ মিলেছে — বাকিগুলো না মিললে অপেক্ষা করো';verdict.classList.remove('ready');}
+  }
+  try{var saved=JSON.parse(localStorage.getItem('tradepulse_v16_check')||'[]');
+    boxes.forEach(function(b,i){b.checked=!!saved[i];});}catch(e){}
+  boxes.forEach(function(b){b.addEventListener('change',paint);}); paint();
+  function session(){
+    var h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',hour12:false}).format(new Date()))%24;
+    var t=h>=19&&h<23?'🔥 London+NY overlap — সাধারণত সবচেয়ে সক্রিয় সময় (ঢাকা ৭–১১টা রাত)'
+      :h>=13&&h<19?'🇬🇧 London session চলছে (ঢাকা দুপুর–সন্ধ্যা)'
+      :h>=6&&h<13?'🌏 Asia session — তুলনামূলক শান্ত, সিগন্যাল বেছে নাও'
+      :'🌙 রাতের শান্ত সময় — OTC থাকলেও তাড়াহুড়া নয়';
+    document.getElementById('v16Session').textContent=t;
+  }
+  session(); setInterval(session,60000);
+})();
+</script>
 </body>
 </html>
