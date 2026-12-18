@@ -540,8 +540,19 @@ function detectPattern(cs) {
   if (bull(q) && body(p) / range(p) < 0.3 && bear(c) && c.c < (q.o + q.c) / 2) return { name: 'Evening Star', bn: 'ইভনিং স্টার', dir: 'PUT', hint: 'আপট্রেন্ড শেষের আভাস' };
   if (bull(c) && bull(p) && bull(q) && c.c > p.c && p.c > q.c) return { name: 'Three White Soldiers', bn: 'থ্রি হোয়াইট সোলজার্স', dir: 'CALL', hint: 'শক্তিশালী আপট্রেন্ড' };
   if (bear(c) && bear(p) && bear(q) && c.c < p.c && p.c < q.c) return { name: 'Three Black Crows', bn: 'থ্রি ব্ল্যাক ক্রোজ', dir: 'PUT', hint: 'শক্তিশালী ডাউনট্রেন্ড' };
+  if (Math.abs(c.h - p.h) / range(c) < 0.05 && bull(p) && bear(c)) return { name: 'Tweezer Top', bn: 'টুইজার টপ', dir: 'PUT', hint: 'একই হাই দুইবার — উপরে বাধা, নিচে ঘোরার আভাস' };
+  if (Math.abs(c.l - p.l) / range(c) < 0.05 && bear(p) && bull(c)) return { name: 'Tweezer Bottom', bn: 'টুইজার বটম', dir: 'CALL', hint: 'একই লো দুইবার — নিচে সাপোর্ট, উপরে ঘোরার আভাস' };
   if (bull(c) && bear(p) && c.o >= p.c && c.c <= p.o && body(c) < body(p)) return { name: 'Bearish Harami', bn: 'বিয়ারিশ হারামি', dir: 'PUT', hint: 'আপট্রেন্ড দুর্বল হচ্ছে' };
   if (bear(c) && bull(p) && c.o <= p.c && c.c >= p.o && body(c) < body(p)) return { name: 'Bullish Harami', bn: 'বুলিশ হারামি', dir: 'CALL', hint: 'ডাউনট্রেন্ড দুর্বল হচ্ছে' };
+  // v14: extra patterns
+  const uw = x => x.h - Math.max(x.o, x.c), lw = x => Math.min(x.o, x.c) - x.l;
+  if (bull(c) && bear(p) && c.o < p.c && c.c > (p.o + p.c) / 2 && c.c < p.o) return { name: 'Piercing Line', bn: 'পিয়ার্সিং লাইন', dir: 'CALL', hint: 'বিক্রেতাদের চাপ কমে উপরে ঘোরার আভাস' };
+  if (bear(c) && bull(p) && c.o > p.c && c.c < (p.o + p.c) / 2 && c.c > p.o) return { name: 'Dark Cloud Cover', bn: 'ডার্ক ক্লাউড কভার', dir: 'PUT', hint: 'ক্রেতাদের চাপ কমে নিচে ঘোরার আভাস' };
+  if (body(c) / range(c) > 0.9 && bull(c)) return { name: 'Bullish Marubozu', bn: 'বুলিশ মারুবোজু', dir: 'CALL', hint: 'শক্তিশালী কেনার চাপ — wick প্রায় নেই' };
+  if (body(c) / range(c) > 0.9 && bear(c)) return { name: 'Bearish Marubozu', bn: 'বিয়ারিশ মারুবোজু', dir: 'PUT', hint: 'শক্তিশালী বিক্রির চাপ — wick প্রায় নেই' };
+  if (body(c) / range(c) < 0.3 && uw(c) > body(c) * 2 && lw(c) < body(c)) return { name: 'Inverted Hammer', bn: 'ইনভার্টেড হ্যামার', dir: 'CALL', hint: 'নিচে থাকা অবস্থায় উপরে ওঠার চেষ্টা — পরের ক্যান্ডেল দেখো' };
+  if (body(c) / range(c) < 0.3 && lw(c) > body(c) * 2 && uw(c) < body(c) && c.c > p.c && p.c > q.c) return { name: 'Hanging Man', bn: 'হ্যাংগিং ম্যান', dir: 'PUT', hint: 'উপরে ওঠার পর বিক্রির চাপ — সাবধান' };
+  if (body(c) / range(c) >= 0.1 && body(c) / range(c) < 0.3 && uw(c) > body(c) && lw(c) > body(c)) return { name: 'Spinning Top', bn: 'স্পিনিং টপ', dir: 'NEUTRAL', hint: 'দুই পক্ষই দুর্বল — অনিশ্চয়তা, অপেক্ষা করো' };
   return null;
 }
 function renderPattern() {

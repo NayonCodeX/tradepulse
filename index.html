@@ -851,6 +851,7 @@
       <span>🚧 Breakout: <b id="heroBreakout">—</b></span>
       <span>💧 Liquidity sweep: <b id="heroSweep">—</b></span>
       <span>🪶 Wick/body: <b id="heroWick">—</b></span>
+      <span>⚠️ রিস্ক স্কোর: <b id="heroRisk">—</b></span>
     </div>
     <div class="hero-warn" id="heroNewsWarn"></div>
     <div class="hero-note" id="heroNote">ক্যান্ডেল শেষের ১৫ সেকেন্ড আগে আগাম সিগন্যাল আসবে — সাউন্ডসহ। স্কোর ৬৫-এর নিচে গেলে সিগন্যাল লুকানো থাকে।</div>
@@ -910,7 +911,9 @@
     </div>
     <div class="tv-wrap" id="tvChart"></div>
     <div id="customChartWrap" style="display:none">
-      <canvas id="chart" width="900" height="300"></canvas>
+      <div id="lwChart" style="width:100%;height:320px"></div>
+      <canvas id="chart" width="900" height="300" style="display:none"></canvas>
+      <div class="note" id="lwNote">📊 Lightweight Charts (TradingView open-source) — নিজের ক্যান্ডেল ডেটা দিয়ে আঁকা।</div>
       <div style="font-size:12px;color:#93a2c0;margin-top:6px">OTC ক্যান্ডেল (OTCharts) — এই চার্টেই ইঞ্জিন অ্যানালাইসিস করে</div>
     </div>
     <div class="pattern-chip" id="patternChip">🕯️ প্যাটার্ন: ডেটা আসছে…</div>
@@ -940,6 +943,8 @@
     <div class="note" style="margin-top:4px">এই স্কোরের নিচের সিগন্যাল লুকানো থাকে — শুধু ভালো সিগন্যালই দেখায়। কোয়ালিটি স্কোর = ইন্ডিকেটর + প্যাটার্ন + সাপোর্ট/রেজিস্ট্যান্স + ট্রেন্ড + টাইমফ্রেম একমত — সব মিলিয়ে ০–১০০।</div>
     <div class="ind"><span>কোয়ালিটি স্কোর (০–১০০)</span><b id="indQuality">—</b></div>
     <div class="ind"><span>মার্কেট রেজিম</span><b id="indRegime">—</b></div>
+    <div class="ind"><span>⚠️ রিস্ক স্কোর (০–১০০, বেশি = ঝুঁকি বেশি)</span><b id="indRisk">—</b></div>
+    <div class="note" style="margin-top:4px" id="riskNote">রিস্ক স্কোর = ভোলাটিলিটি + choppy মার্কেট + নিউজ কাছাকাছি + স্কোর কম — সব মিলিয়ে। বেশি রিস্ক হলে ট্রেড বাদ দাও বা stake কমাও।</div>
     <div class="note" style="margin-top:4px">রেজিম: ট্রেন্ড পরিষ্কার থাকলে সিগন্যাল চলে; মার্কেট রেঞ্জিং (choppy) থাকলে সিগন্যাল বন্ধ থাকে।</div>
     <div class="ind"><span>RSI (14)</span><b id="indRsi">—</b></div>
     <div class="ind"><span>Stochastic %K / %D</span><b id="indStoch">—</b></div>
@@ -1065,6 +1070,21 @@
 
 <div class="tab-page" id="tab-report" data-tab="report">
 <div class="sections"><div class="tab-card"><div id="dailySummary"></div></div></div>
+<div class="sections">
+  <details class="section" id="secBacktestReport" open>
+    <summary>🧪 ব্যাকটেস্ট রিপোর্ট <small>— আগের ক্যান্ডেলে সিগন্যাল কেমন করতো, বিস্তারিত হিসাব</small><span class="chev">▼</span></summary>
+    <div class="body">
+      <div class="note">বর্তমান পেয়ারের আগের লাইভ ক্যান্ডেলে (ক্রিপ্টোতে সর্বোচ্চ ৫০০, OTC-তে যতটা পাওয়া যায়) সিগন্যাল ইঞ্জিন চালিয়ে expiry অনুযায়ী WIN/LOSS হিসাব করা হয়। এটা <b>শুধু অতীতের হিসাব</b> — ভবিষ্যতে একই ফল হবে এমন গ্যারান্টি নেই, আর Quotex-এর আসল ফলাফলের সঙ্গে পার্থক্য থাকতে পারে। ডেটা না থাকলে সৎভাবে বলা হবে — সংখ্যা বানানো হয় না।</div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <label>Expiry: <select id="btExp" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:10px 12px;font-size:14px"><option value="1">১ মিনিট</option><option value="2">২ মিনিট</option><option value="5" selected>৫ মিনিট</option></select></label>
+        <button class="btn" id="btReportBtn" onclick="runBacktestReport()">📊 ব্যাকটেস্ট রিপোর্ট চালাও</button>
+        <span id="btReportStatus" style="font-size:13px;color:#93a2c0"></span>
+      </div>
+      <div id="btReportOut" style="margin-top:14px"><div class="note">এখনো চালানো হয়নি — বাটনে ট্যাপ করো।</div></div>
+    </div>
+  </details>
+</div>
+
 <div class="sections">
 <!-- Signal history -->
   <details class="section" id="secHistory">
@@ -1214,7 +1234,7 @@
   ডেটা: TradingView (চার্ট ও অ্যানালাইসিস), Binance পাবলিক API (ক্রিপ্টো), exchangerate-api (ফরেক্স রেট), gold-api (সোনা), OTCharts (Quotex OTC — key থাকলে), ForexFactory (নিউজ ক্যালেন্ডার)।
   <br>OTC key না থাকলে OTC সিগন্যাল আসল মার্কেটের ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে পার্থক্য থাকতে পারে। আসল OTC ক্যান্ডেল পেতে OTCharts key বসাও।
   <br>Made by Nayon Ahamed · NayonCodeX — <a href="https://github.com/NayonCodeX" style="color:#38bdf8">GitHub</a> · <a href="https://facebook.com/NayonAhamedOfficial" style="color:#38bdf8">Facebook</a>
-  <br><span id="appVersion">🔄 ভার্সন v13 — নতুন আপডেট এলে অ্যাপ নিজে নিজেই আপডেট হয়ে যাবে, cache মোছা লাগবে না</span>
+  <br><span id="appVersion">🔄 ভার্সন v14 — নতুন আপডেট এলে অ্যাপ নিজে নিজেই আপডেট হয়ে যাবে, cache মোছা লাগবে না</span>
 </div>
 </div>
 
@@ -1229,5 +1249,7 @@
 <script src="orderflow.js"></script>
 <script src="features.js"></script>
 <script src="app.js"></script>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="upgrade.js"></script>
 </body>
 </html>
