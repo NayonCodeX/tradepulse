@@ -802,6 +802,249 @@
   @media (prefers-reduced-motion: reduce) {
     .tab-page.active { animation: none; }
   }
+
+  /* ============================================================
+     v15 HOME redesign — premium Quotex-style dark navy.
+     Design/layout only: every ID, feature and JS hook unchanged.
+     Mobile-first, transform/opacity motion, blur dropped on
+     small screens so low-end phones stay fast.
+     ============================================================ */
+  :root {
+    --v15-line: rgba(125,211,252,.20);
+    --v15-tile: linear-gradient(160deg, rgba(38,56,98,.72), rgba(13,21,42,.82));
+    --v15-tile-line: rgba(140,170,255,.20);
+    --v15-radius: 26px;
+  }
+  body { letter-spacing: .1px; }
+  #tab-home { max-width: 1460px; margin: 0 auto; }
+
+  /* --- Top bar: slimmer glass, glowing logo mark --- */
+  .topbar {
+    gap: 10px; padding: 12px 26px;
+    background: linear-gradient(180deg, rgba(13,20,40,.92), rgba(10,15,30,.84));
+    border-bottom: 1px solid var(--v15-line);
+    box-shadow: 0 12px 32px rgba(2,6,18,.38);
+  }
+  .logo { position: relative; padding-left: 46px; font-size: 26px; }
+  .logo::before {
+    content: "📈"; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px;
+    border-radius: 12px; -webkit-text-fill-color: initial;
+    background: linear-gradient(145deg, rgba(0,214,143,.30), rgba(59,130,246,.28));
+    border: 1px solid rgba(125,211,252,.45);
+    box-shadow: 0 0 18px rgba(0,214,143,.35), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .logo small { letter-spacing: 2.6px; }
+  .icon-btn { padding: 8px 14px; background: rgba(22,33,58,.78); }
+  .icon-btn:hover { box-shadow: 0 0 14px rgba(59,130,246,.35); }
+  .clock .time { text-shadow: 0 0 18px rgba(125,211,252,.35); }
+  .market-status { border: 1px solid transparent; }
+
+  /* --- Home greeting + quick actions (new, navigation only) --- */
+  .home-head { padding: 20px 26px 2px; animation: tpRise .55s ease both; }
+  .home-head h1 {
+    font-size: clamp(24px, 4.6vw, 38px); font-weight: 900; line-height: 1.22; letter-spacing: .2px;
+    background: linear-gradient(92deg, #fff 15%, #7dd3fc 58%, var(--green));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .home-head p { margin-top: 5px; font-size: 14px; color: var(--muted); line-height: 1.65; max-width: 640px; }
+  .quick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+  .quick-chip {
+    display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
+    padding: 13px 15px; border-radius: 18px; color: var(--text);
+    background: var(--v15-tile); border: 1px solid var(--v15-tile-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), var(--shadow-sm);
+    font-size: 14.5px; font-weight: 800; line-height: 1.3;
+  }
+  .quick-chip small { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+  .quick-chip .qic {
+    flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 19px;
+    border-radius: 13px; background: rgba(59,130,246,.16); border: 1px solid rgba(125,211,252,.32);
+  }
+  .quick-chip:nth-child(2) .qic { background: rgba(0,214,143,.14); border-color: rgba(0,214,143,.38); }
+  .quick-chip:nth-child(3) .qic { background: rgba(255,176,32,.13); border-color: rgba(255,176,32,.38); }
+  .quick-chip:nth-child(4) .qic { background: rgba(167,139,250,.15); border-color: rgba(167,139,250,.40); }
+  .quick-chip:hover { border-color: rgba(125,211,252,.55); box-shadow: 0 10px 26px rgba(2,6,18,.42), 0 0 16px rgba(59,130,246,.22); }
+  .quick-chip:active { transform: scale(.98); }
+
+  /* --- Hero: the signal stage --- */
+  .hero { padding: 16px 26px 4px; }
+  .hero-card {
+    border-radius: var(--v15-radius); padding: 26px;
+    background:
+      radial-gradient(560px 300px at 14% -10%, rgba(59,130,246,.20), transparent 65%),
+      radial-gradient(480px 280px at 96% 0%, rgba(0,214,143,.12), transparent 65%),
+      linear-gradient(165deg, rgba(30,45,80,.86), rgba(13,21,42,.90) 60%);
+    border: 1px solid var(--v15-line);
+  }
+  .hero-card::before { height: 4px; }
+  .hero-top {
+    display: grid; gap: 16px; align-items: stretch;
+    grid-template-columns: minmax(0, 1.55fr) minmax(170px, .72fr) minmax(210px, .9fr);
+  }
+  .hero-signal {
+    min-width: 0; padding: 6px 4px 2px;
+    background: radial-gradient(340px 200px at 22% 30%, rgba(125,211,252,.10), transparent 70%);
+    border-radius: 20px;
+  }
+  .hero-signal .lbl {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(10,16,32,.55); border: 1px solid var(--v15-tile-line);
+    border-radius: 999px; padding: 6px 13px; letter-spacing: 1.6px;
+  }
+  .hero-big { font-size: clamp(46px, 7vw, 68px); margin-top: 10px; }
+  .hero-big.wait { font-size: clamp(30px, 5vw, 40px); color: var(--gold); text-shadow: 0 0 26px rgba(255,176,32,.35); }
+  .signal-lamp { margin-top: 18px; padding: 17px 40px; }
+  .hero-sub { margin-top: 14px; font-size: 15.5px; }
+  .hero-exp { background: rgba(6,10,22,.55); border-color: var(--v15-tile-line); }
+
+  /* Quality + countdown as glowing glass tiles */
+  .hero-score, .hero-count {
+    min-width: 0; padding: 18px 16px; border-radius: 22px;
+    background: var(--v15-tile); border: 1px solid var(--v15-tile-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), var(--shadow-sm);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .hero-score .num {
+    width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%;
+    font-size: 42px;
+    background: radial-gradient(circle at 50% 38%, rgba(125,211,252,.16), rgba(10,16,32,.72) 68%);
+    border: 3px solid rgba(255,176,32,.55);
+    box-shadow: 0 0 26px rgba(255,176,32,.28), inset 0 0 22px rgba(255,176,32,.12);
+  }
+  .hero-score .num.good {
+    border-color: rgba(0,214,143,.75);
+    box-shadow: 0 0 30px rgba(0,214,143,.45), inset 0 0 22px rgba(0,214,143,.16);
+  }
+  .hero-count .cd {
+    font-size: 46px; padding: 8px 18px; border-radius: 16px;
+    background: rgba(6,10,22,.55); border: 1px solid var(--v15-tile-line);
+    text-shadow: 0 0 20px rgba(125,211,252,.45);
+  }
+  .hero-count .btn { width: 100%; margin-top: 8px !important; padding: 10px 12px !important; font-size: 13px !important; border-radius: 12px; }
+  .hero-count > div[style] { width: 100%; }
+
+  /* Best-market + 1-min status: bolder, centred stage bars */
+  .best-market, .onemin-status { border-radius: 18px; padding: 16px 18px; margin-top: 18px; }
+  .best-market { font-size: 18px; }
+
+  /* Signal facts: tidy chip grid */
+  .hero-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 9px; }
+  .hero-facts > span {
+    border-radius: 14px; padding: 10px 13px; font-size: 13px;
+    background: rgba(10,16,32,.55); border: 1px solid var(--v15-tile-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .hero-warn { border-radius: 16px; }
+  .hero-note { font-size: 13.5px; }
+
+  /* --- Market / expiry cards match the hero --- */
+  .mkt-wrap, .exp-wrap { padding-left: 26px; padding-right: 26px; }
+  .mkt-card, .exp-card {
+    border-radius: var(--v15-radius); padding: 22px 24px;
+    background:
+      radial-gradient(480px 240px at 90% -20%, rgba(59,130,246,.16), transparent 65%),
+      linear-gradient(165deg, rgba(30,45,80,.84), rgba(13,21,42,.88) 60%);
+    border: 1px solid var(--v15-line);
+  }
+  .mkt-card::before, .exp-card::before { height: 4px; }
+  .mkt-title, .exp-title { font-size: 21px; }
+  .mkt-facts { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mkt-facts > div {
+    background: rgba(10,16,32,.52); border: 1px solid var(--v15-tile-line);
+    border-radius: 15px; padding: 12px 14px;
+  }
+  .overlap-row { background: rgba(255,176,32,.07); border: 1px solid rgba(255,176,32,.28); border-radius: 15px; padding: 12px 14px; }
+  .exp-rows { gap: 10px; }
+  .exp-row { border-radius: 17px; padding: 14px 17px; background: rgba(10,16,32,.58); }
+  .exp-min {
+    background: rgba(59,130,246,.14); border: 1px solid rgba(125,211,252,.30);
+    border-radius: 999px; padding: 5px 12px; min-width: 0; text-align: center;
+  }
+  .exp-verdict { font-size: 24px; }
+
+  /* --- Floating bottom nav --- */
+  .bottom-nav {
+    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    max-width: 720px; margin: 0 auto; border-radius: 24px;
+    border: 1px solid var(--v15-line); padding: 7px 6px;
+    background: rgba(11,17,34,.94);
+    box-shadow: 0 18px 42px rgba(2,6,18,.55), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .bottom-nav button { border-radius: 17px; padding: 8px 2px 6px; }
+  .bottom-nav button.active {
+    background: linear-gradient(160deg, rgba(0,214,143,.24), rgba(0,214,143,.08));
+    box-shadow: inset 0 0 0 1px rgba(0,214,143,.45), 0 0 16px rgba(0,214,143,.28);
+  }
+  body { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+
+  /* --- Light theme keeps the same stage, readable --- */
+  html[data-theme="light"] .topbar { background: rgba(255,255,255,.92); }
+  html[data-theme="light"] .home-head h1 { background: linear-gradient(92deg, #0d1b33 15%, #0284c7 58%, #00996a); -webkit-background-clip: text; background-clip: text; }
+  html[data-theme="light"] .quick-chip, html[data-theme="light"] .hero-score, html[data-theme="light"] .hero-count {
+    background: linear-gradient(160deg, #ffffff, #eef3fb); border-color: rgba(30,58,120,.20);
+  }
+  html[data-theme="light"] .hero-card, html[data-theme="light"] .mkt-card, html[data-theme="light"] .exp-card {
+    background: linear-gradient(165deg, #ffffff, #eef3fb 60%); border-color: rgba(30,58,120,.20);
+  }
+  html[data-theme="light"] .hero-signal .lbl, html[data-theme="light"] .hero-facts > span,
+  html[data-theme="light"] .mkt-facts > div, html[data-theme="light"] .exp-row {
+    background: rgba(255,255,255,.78); border-color: rgba(30,58,120,.18);
+  }
+  html[data-theme="light"] .hero-score .num { background: radial-gradient(circle at 50% 38%, #ffffff, #e8f0fc 70%); }
+  html[data-theme="light"] .hero-count .cd { background: #fff; color: #0d1b33; border-color: rgba(30,58,120,.22); }
+  html[data-theme="light"] .bottom-nav { background: rgba(255,255,255,.96); border-color: rgba(30,58,120,.20); }
+
+  /* --- Phone layout (Master's main screen) --- */
+  @media (max-width: 980px) {
+    .hero-top { grid-template-columns: 1fr 1fr; }
+    .hero-signal { grid-column: 1 / -1; text-align: center; padding-top: 2px; }
+    .hero-signal .lbl { justify-content: center; }
+    .signal-lamp { width: 100%; justify-content: center; }
+    .hero-sub { text-align: center; }
+    .mkt-facts { grid-template-columns: 1fr; }
+    .quick-row { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 700px) {
+    /* Low-end phones: no aurora animation, no heavy blur */
+    body::before { animation: none; }
+    .topbar, .hero-card, .mkt-card, .exp-card, .bottom-nav {
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    .topbar { padding: 10px 14px; gap: 8px; }
+    .logo { font-size: 22px; padding-left: 42px; }
+    .logo::before { width: 33px; height: 33px; font-size: 17px; border-radius: 11px; }
+    .badge-live { padding: 4px 10px; }
+    .icon-btn { padding: 7px 11px; font-size: 13px; }
+    .clock { margin-left: auto; }
+    .clock .time { font-size: 19px; }
+    .market-status { font-size: 12.5px; padding: 6px 12px; }
+    .home-head { padding: 16px 14px 0; }
+    .home-head p { font-size: 13.5px; }
+    .quick-row { gap: 9px; margin-top: 13px; }
+    .quick-chip { padding: 12px; border-radius: 16px; font-size: 14px; }
+    .quick-chip .qic { width: 34px; height: 34px; font-size: 17px; border-radius: 11px; }
+    .hero, .mkt-wrap, .exp-wrap { padding-left: 14px; padding-right: 14px; }
+    .hero { padding-top: 14px; }
+    .hero-card, .mkt-card, .exp-card { padding: 18px 16px; border-radius: 22px; }
+    .hero-top { gap: 12px; }
+    .hero-score .num { width: 88px; height: 88px; font-size: 36px; }
+    .hero-count .cd { font-size: 34px; padding: 7px 12px; }
+    .hero-score, .hero-count { padding: 14px 12px; border-radius: 19px; }
+    .hero-facts { grid-template-columns: 1fr 1fr; }
+    .hero-facts > span { padding: 9px 11px; font-size: 12.5px; }
+    .best-market { font-size: 16.5px; }
+    .exp-verdict { font-size: 20px; }
+    .bottom-nav { left: 8px; right: 8px; border-radius: 21px; }
+  }
+  @media (max-width: 380px) {
+    .hero-facts { grid-template-columns: 1fr; }
+    .quick-chip small { display: none; }
+    .hero-count .btn { font-size: 12px !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-head { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -816,6 +1059,17 @@
 
 <div id="alertBanner"><div class="inner"><span>🔔</span><span id="alertText"></span><button class="x" onclick="hideAlert()">✕</button></div></div>
 <div class="tab-page active" id="tab-home" data-tab="home">
+<!-- v15 home head: greeting + quick navigation (no feature logic) -->
+<div class="home-head">
+  <h1>আসসালামু আলাইকুম, মাস্টার 👋</h1>
+  <p>Quotex সিগন্যাল এক নজরে — আলো জ্বললে সুযোগ, অপেক্ষা বললে ধৈর্য। সব সময় ঢাকা সময়।</p>
+  <div class="quick-row">
+    <button type="button" class="quick-chip" onclick="switchTab('scan')"><span class="qic">🔍</span><span>স্ক্যানার<small>সেরা পেয়ার খুঁজো</small></span></button>
+    <button type="button" class="quick-chip" onclick="switchTab('report')"><span class="qic">📊</span><span>রিপোর্ট<small>ব্যাকটেস্ট + হিস্ট্রি</small></span></button>
+    <button type="button" class="quick-chip" onclick="switchTab('trades')"><span class="qic">📒</span><span>আমার ট্রেড<small>জয়-হারের হিসাব</small></span></button>
+    <button type="button" class="quick-chip" onclick="switchTab('more')"><span class="qic">⚙️</span><span>আরও<small>key, নিউজ, সেটিংস</small></span></button>
+  </div>
+</div>
 <!-- Signal hero: the trading view — big signal, quality, countdown, early alert -->
 <div class="hero">
   <div class="hero-card wait" id="heroCard">
@@ -1234,7 +1488,7 @@
   ডেটা: TradingView (চার্ট ও অ্যানালাইসিস), Binance পাবলিক API (ক্রিপ্টো), exchangerate-api (ফরেক্স রেট), gold-api (সোনা), OTCharts (Quotex OTC — key থাকলে), ForexFactory (নিউজ ক্যালেন্ডার)।
   <br>OTC key না থাকলে OTC সিগন্যাল আসল মার্কেটের ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে পার্থক্য থাকতে পারে। আসল OTC ক্যান্ডেল পেতে OTCharts key বসাও।
   <br>Made by Nayon Ahamed · NayonCodeX — <a href="https://github.com/NayonCodeX" style="color:#38bdf8">GitHub</a> · <a href="https://facebook.com/NayonAhamedOfficial" style="color:#38bdf8">Facebook</a>
-  <br><span id="appVersion">🔄 ভার্সন v14 — নতুন আপডেট এলে অ্যাপ নিজে নিজেই আপডেট হয়ে যাবে, cache মোছা লাগবে না</span>
+  <br><span id="appVersion">🔄 ভার্সন v15 — নতুন আপডেট এলে অ্যাপ নিজে নিজেই আপডেট হয়ে যাবে, cache মোছা লাগবে না</span>
 </div>
 </div>
 
