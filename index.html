@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TradePulse v17 — Quotex Signal Analyzer by Nayon Ahamed (NayonCodeX)</title>
-<meta name="description" content="TradePulse by Nayon Ahamed (NayonCodeX): Quotex binary options signal analyzer — CALL/PUT, expiry, quality & risk score, scanner, backtest, Dhaka time. No guarantee, honest data.">
+<title>TradePulse v19 — Quotex Signal Analyzer Pro by Nayon Ahamed (NayonCodeX)</title>
+<meta name="description" content="TradePulse by Nayon Ahamed (NayonCodeX): Quotex binary options signal analyzer — CALL/PUT, expiry, quality & risk score, scanner, backtest, Time Machine simulation, Dhaka time. No guarantee, honest data.">
 <meta name="theme-color" content="#0a0f1e">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.json">
@@ -1120,6 +1120,48 @@
   html[data-theme="light"] .v17-sub{color:#33456b}
   @media(max-width:900px){.v17-grid{grid-template-columns:1fr}}
   @media(max-width:700px){.v17-wrap{padding:10px 14px 0}.v17-big{font-size:30px}}
+
+  /* v18: Time Machine + only the main things, less explanation */
+  .mkt-facts,.mkt-note,.hint,.section summary small,.best-market small{display:none!important}
+  .tm-wrap{padding:12px 26px 0;max-width:1460px;margin:0 auto}
+  .tm-card{border-radius:22px;padding:16px 19px;border:1px solid rgba(255,176,32,.4);
+    background:linear-gradient(160deg,rgba(48,36,10,.55),rgba(10,17,36,.94));box-shadow:var(--shadow-sm)}
+  .tm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;font-weight:900}
+  .tm-badge{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--gold);
+    border:1px solid rgba(255,176,32,.55);border-radius:999px;padding:3px 10px}
+  .tm-controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px;align-items:end}
+  .tm-controls label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:900;
+    letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .tm-controls select,.tm-controls input{background:var(--inset);color:var(--text);
+    border:1px solid var(--border2);border-radius:11px;padding:9px 11px;font-size:15px;font-weight:800;min-width:92px}
+  .tm-run{background:linear-gradient(135deg,#ffb020,#ff7a18);color:#1a1205;border:0;border-radius:12px;
+    padding:11px 20px;font-size:15px;font-weight:900;cursor:pointer}
+  .tm-out{margin-top:13px;font-size:14.5px;font-weight:700;line-height:1.6}
+  .tm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  .tm-cell{background:rgba(7,13,29,.55);border:1px solid rgba(140,170,255,.2);border-radius:15px;padding:11px 13px;text-align:center}
+  .tm-cell .v{font-size:21px;font-weight:900}
+  .tm-cell .k{font-size:11.5px;font-weight:800;color:var(--muted);margin-top:2px}
+  .tm-verdict{margin-top:11px;padding:11px 15px;border-radius:14px;font-weight:900;text-align:center;
+    background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.45)}
+  html[data-theme="light"] .tm-card{background:linear-gradient(160deg,#fff8ea,#eef3fb)}
+  html[data-theme="light"] .tm-cell{background:rgba(255,255,255,.85)}
+  @media(max-width:900px){.tm-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:700px){.tm-wrap{padding:10px 14px 0}.tm-controls select,.tm-controls input{min-width:78px}}
+
+  /* v19 Pro polish */
+  .pro-wrap{max-width:1100px;margin:14px auto;padding:0 12px}
+  .pro-card{border:1px solid var(--border,rgba(148,163,184,.25));border-radius:20px;padding:16px;background:var(--card,rgba(15,23,42,.55));backdrop-filter:blur(8px);transition:transform .25s ease,box-shadow .25s ease}
+  .pro-card:hover{transform:translateY(-2px)}
+  .pro-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800}
+  .pro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  .pro-cell{border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:10px}
+  .pro-cell span{display:block;font-size:12px;opacity:.75}.pro-cell b{font-size:15px}
+  .pro-note{font-size:12px;opacity:.75}.pro-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .pro-controls button,.pro-controls input{border-radius:12px;padding:9px 12px;border:1px solid rgba(148,163,184,.35);background:transparent;color:inherit;font-weight:700}
+  .pro-skel{height:90px;border-radius:14px;background:linear-gradient(90deg,rgba(148,163,184,.12),rgba(148,163,184,.28),rgba(148,163,184,.12));background-size:200% 100%;animation:proShimmer 1.4s infinite}
+  @keyframes proShimmer{to{background-position:-200% 0}}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -1167,6 +1209,33 @@
   <section class="v17-card" id="v17AdvanceCard"><div class="lab"><svg class="tp-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> আগাম সুযোগ</div>
     <div class="v17-big wait" id="v17Advance">--:--</div><div class="v17-sub" id="v17AdvanceSub">পরের মূল্যায়ন পর্যন্ত</div></section>
 </div></div>
+<!-- v19 Pro: advanced analysis + backtest + notifications. Real data only. -->
+<div class="pro-wrap"><section class="pro-card" id="proPanel" aria-label="Pro অ্যানালাইসিস">
+  <div class="pro-head"><span>📊 Pro অ্যানালাইসিস</span><span class="pro-note" id="proUpdated"></span></div>
+  <div class="pro-grid" id="proGrid"><div class="pro-skel" aria-hidden="true"></div></div>
+  <div class="pro-controls">
+    <label>Payout % <input id="proPayout" type="number" min="1" max="100" value="80" style="width:70px"></label>
+    <button type="button" onclick="runProBacktest()">▶ Pro ব্যাকটেস্ট</button>
+    <button type="button" onclick="exportProCSV()">⬇ CSV রিপোর্ট</button>
+    <button type="button" id="proNotifBtn" onclick="toggleProNotif()">🔕 নোটিফিকেশন অফ</button>
+    <button type="button" onclick="toggleProPanel('tm')">Time Machine দেখাও/লুকাও</button>
+    <button type="button" onclick="toggleProPanel('checklist')">চেকলিস্ট দেখাও/লুকাও</button>
+  </div>
+  <div id="proBtOut" class="pro-note" style="margin-top:10px"></div>
+</section></div>
+<!-- v18 Time Machine: pre-trade simulation from own history/backtest. Simulation, not prediction. -->
+<div class="tm-wrap"><section class="tm-card" aria-label="Time Machine সিমুলেশন">
+  <div class="tm-head">⏳ Time Machine — ট্রেডের আগে সিমুলেশন <span class="tm-badge">সিমুলেশন · ভবিষ্যদ্বাণী না</span></div>
+  <div class="tm-controls">
+    <label>দিক<select id="tmDir"><option value="auto">অটো (সিগন্যাল)</option><option value="CALL">▲ CALL</option><option value="PUT">▼ PUT</option></select></label>
+    <label>Expiry<select id="tmExp"><option value="1">১ মিনিট</option><option value="2">২ মিনিট</option><option value="5" selected>৫ মিনিট</option></select></label>
+    <label>Stake $<input id="tmStake" type="number" min="1" step="1" value="1"></label>
+    <label>Payout %<input id="tmPayout" type="number" min="1" max="100" step="1" value="80"></label>
+    <label>ট্রেড সংখ্যা<select id="tmTrades"><option value="10">১০</option><option value="20" selected>২০</option><option value="50">৫০</option></select></label>
+    <button type="button" class="tm-run" id="tmRun" onclick="runTimeMachine()">▶ সিমুলেশন চালাও</button>
+  </div>
+  <div class="tm-out" id="tmOut">নিজের আগের সিগন্যাল / ব্যাকটেস্ট ডেটা দিয়ে ১০০০ বার সিমুলেশন হবে — ডেটা কম হলে সৎভাবে বলবে, সংখ্যা বানাবে না।</div>
+</section></div>
 <!-- v16: Master's pre-trade discipline checklist (Quotex only, no guarantee) -->
 <div class="v16-wrap"><section class="v16-panel" aria-label="ট্রেডের আগের চেকলিস্ট">
   <div class="v16-head"><h2>ট্রেডের আগে চেকলিস্ট</h2>
@@ -1600,7 +1669,7 @@
   ডেটা: TradingView (চার্ট ও অ্যানালাইসিস), Binance পাবলিক API (ক্রিপ্টো), exchangerate-api (ফরেক্স রেট), gold-api (সোনা), OTCharts (Quotex OTC — key থাকলে), ForexFactory (নিউজ ক্যালেন্ডার)।
   <br>OTC key না থাকলে OTC সিগন্যাল আসল মার্কেটের ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে পার্থক্য থাকতে পারে। আসল OTC ক্যান্ডেল পেতে OTCharts key বসাও।
   <br>Made by Nayon Ahamed · NayonCodeX — <a href="https://github.com/NayonCodeX" style="color:#38bdf8">GitHub</a> · <a href="https://facebook.com/NayonAhamedOfficial" style="color:#38bdf8">Facebook</a>
-  <br><span id="appVersion">ভার্সন v17 — অটো সিগন্যাল সেন্টার</span>
+  <br><span id="appVersion">ভার্সন v19 — Pro অ্যানালাইসিস + ব্যাকটেস্ট</span>
 </div>
 </div>
 
@@ -1617,6 +1686,7 @@
 <script src="app.js"></script>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="upgrade.js"></script>
+<script src="pro.js" defer></script>
 
 <script>
 /* v16 checklist + Dhaka session guide. No market data, no signal logic. */

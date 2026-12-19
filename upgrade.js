@@ -181,3 +181,119 @@ if (typeof drawChart === 'function') {
   const origDrawChart = drawChart;
   drawChart = function () { if (!drawLightweight()) origDrawChart(); renderRisk(); };
 }
+
+/* ---------- v18 Time Machine: pre-trade simulation ----------
+   Inspired by trader-skill "time machine" idea, Quotex version.
+   Bootstrap simulation ONLY from own resolved signal history, or if that
+   is too small, walk-forward outcomes on current real candles (backtest).
+   No invented probability, no guarantee: simulation, not prediction. */
+function tmBn(x) { return String(x).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]); }
+function tmHistoryOutcomes(pair, dir, exp) {
+  const h = (typeof loadHistory === 'function') ? loadHistory() : [];
+  const resolved = h.filter(e => e.outcome === 'WIN' || e.outcome === 'LOSS');
+  const tiers = [
+    { f: e => e.pair === pair && (!dir || e.dir === dir) && (e.exp || 5) === exp, label: pair + (dir ? ' ' + dir : '') + ' · expiry ' + exp + ' মি — নিজের সিগন্যাল হিস্ট্রি' },
+    { f: e => e.pair === pair && (!dir || e.dir === dir), label: pair + (dir ? ' ' + dir : '') + ' — নিজের সিগন্যাল হিস্ট্রি' },
+    { f: e => !dir || e.dir === dir, label: (dir ? dir + ' ' : '') + 'সব পেয়ার — নিজের সিগন্যাল হিস্ট্রি' },
+    { f: () => true, label: 'সব সিগন্যাল — নিজের হিস্ট্রি' }
+  ];
+  for (const t of tiers) {
+    const arr = resolved.filter(t.f).map(e => e.outcome === 'WIN' ? 1 : 0);
+    if (arr.length >= 20) return { outcomes: arr, source: t.label };
+  }
+  return null;
+}
+function tmBacktestOutcomes(pair, dir, exp) {
+  const cs = (typeof candles !== 'undefined' && Array.isArray(candles)) ? candles : [];
+  if (cs.length < 40 || typeof analyze !== 'function') return null;
+  const tfMin = (typeof tf !== 'undefined' && tf === '60') ? 60 : parseInt(typeof tf !== 'undefined' ? tf : '1', 10) || 1;
+  const step = Math.max(1, Math.round(exp / tfMin));
+  const closes = cs.map(c => c.c);
+  const arr = [];
+  for (let i = 30; i + step < closes.length; i++) {
+    const a = analyze(closes.slice(0, i + 1));
+    if (!a) continue;
+    const d = a.up ? 'CALL' : 'PUT';
+    if (dir && d !== dir) continue;
+    if (closes[i + step] === closes[i]) continue;
+    arr.push((a.up ? closes[i + step] > closes[i] : closes[i + step] < closes[i]) ? 1 : 0);
+  }
+  if (arr.length < 20) return null;
+  return { outcomes: arr, source: pair + (dir ? ' ' + dir : '') + ' · expiry ' + exp + ' মি — আগের ক্যান্ডেল ব্যাকটেস্ট (' + cs.length + ' ক্যান্ডেল)' };
+}
+function tmSimulate(outcomes, trades, stake, payoutPct, runs, rng) {
+  runs = runs || 1000; rng = rng || Math.random;
+  const n = outcomes.length;
+  const wins = outcomes.reduce((s, v) => s + v, 0);
+  const p = wins / n;
+  const winAmt = stake * payoutPct / 100;
+  const finals = [];
+  let profitRuns = 0, streakRuns = 0;
+  for (let r = 0; r < runs; r++) {
+    let bal = 0, streak = 0, hadStreak = false;
+    for (let i = 0; i < trades; i++) {
+      const win = outcomes[Math.floor(rng() * n)] === 1;
+      bal += win ? winAmt : -stake;
+      streak = win ? 0 : streak + 1;
+      if (streak >= 3) hadStreak = true;
+    }
+    finals.push(+bal.toFixed(2));
+    if (bal > 0) profitRuns++;
+    if (hadStreak) streakRuns++;
+  }
+  finals.sort((a, b) => a - b);
+  const pct = q => finals[Math.min(runs - 1, Math.max(0, Math.floor(q * runs)))];
+  return {
+    sample: n, wins, winPct: Math.round(p * 100),
+    evPerTrade: +(p * winAmt - (1 - p) * stake).toFixed(2),
+    breakevenPct: Math.round(100 / (1 + payoutPct / 100)),
+    profitProb: Math.round(profitRuns / runs * 100),
+    streakProb: Math.round(streakRuns / runs * 100),
+    median: pct(0.5), p10: pct(0.1), p90: pct(0.9),
+    worst: finals[0], best: finals[runs - 1], runs
+  };
+}
+function runTimeMachine() {
+  const out = document.getElementById('tmOut');
+  if (!out) return;
+  const pairEl = document.getElementById('heroPair');
+  const pair = pairEl ? pairEl.textContent.trim() : '';
+  let dir = document.getElementById('tmDir').value;
+  if (dir === 'auto') {
+    const hb = document.getElementById('heroBig');
+    dir = hb && hb.classList.contains('call') ? 'CALL' : hb && hb.classList.contains('put') ? 'PUT' : '';
+  }
+  const exp = parseInt(document.getElementById('tmExp').value, 10) || 5;
+  const stake = Math.max(1, parseFloat(document.getElementById('tmStake').value) || 1);
+  const payout = Math.min(100, Math.max(1, parseFloat(document.getElementById('tmPayout').value) || 80));
+  const trades = parseInt(document.getElementById('tmTrades').value, 10) || 20;
+  const data = tmHistoryOutcomes(pair, dir, exp) || tmBacktestOutcomes(pair, dir, exp);
+  if (!data) {
+    out.innerHTML = '⏸ <b>ডেটা কম — সিমুলেশন করা যাবে না।</b> কমপক্ষে ২০টা যাচাই করা সিগন্যাল বা যথেষ্ট লাইভ ক্যান্ডেল লাগবে। সংখ্যা বানানো হয়নি।';
+    return;
+  }
+  const s = tmSimulate(data.outcomes, trades, stake, payout, 1000);
+  const money = v => (v >= 0 ? '+$' : '−$') + tmBn(Math.abs(v).toFixed(2));
+  const cls = v => v >= 0 ? 'up' : 'down';
+  const small = s.sample < 50 ? ' ⚠️ স্যাম্পল ছোট — সাবধানে নাও।' : '';
+  out.innerHTML =
+    '<b>' + pair + (dir ? ' · ' + (dir === 'CALL' ? '▲ CALL' : '▼ PUT') : ' · সব দিক') + ' · expiry ' + tmBn(exp) + ' মি</b> — ' +
+    tmBn(s.runs) + ' বার সিমুলেশন, প্রতি বার ' + tmBn(trades) + ' ট্রেড ($' + tmBn(stake) + ', payout ' + tmBn(payout) + '%)' +
+    '<div class="tm-grid">' +
+    '<div class="tm-cell"><div class="v ' + (s.profitProb >= 50 ? 'up' : 'down') + '">' + tmBn(s.profitProb) + '%</div><div class="k">লাভে শেষ হওয়ার সম্ভাবনা</div></div>' +
+    '<div class="tm-cell"><div class="v ' + cls(s.median) + '">' + money(s.median) + '</div><div class="k">মাঝামাঝি ফল (median)</div></div>' +
+    '<div class="tm-cell"><div class="v">' + money(s.p10) + ' … ' + money(s.p90) + '</div><div class="k">সাধারণ সীমা (১০–৯০%)</div></div>' +
+    '<div class="tm-cell"><div class="v ' + cls(s.evPerTrade) + '">' + money(s.evPerTrade) + '</div><div class="k">প্রতি ট্রেডে গড় প্রত্যাশা</div></div>' +
+    '<div class="tm-cell"><div class="v">' + tmBn(s.winPct) + '%</div><div class="k">আগের ডেটায় উইন রেট (' + tmBn(s.wins) + '/' + tmBn(s.sample) + ')</div></div>' +
+    '<div class="tm-cell"><div class="v">' + tmBn(s.breakevenPct) + '%</div><div class="k">লাভে থাকতে ন্যূনতম উইন রেট</div></div>' +
+    '<div class="tm-cell"><div class="v down">' + tmBn(s.streakProb) + '%</div><div class="k">পরপর ৩+ হার আসার সম্ভাবনা</div></div>' +
+    '<div class="tm-cell"><div class="v">' + money(s.worst) + ' … ' + money(s.best) + '</div><div class="k">সবচেয়ে খারাপ … সেরা ফল</div></div>' +
+    '</div>' +
+    '<div class="tm-verdict">' + (s.evPerTrade > 0
+      ? '🟢 আগের ডেটা অনুযায়ী প্রত্যাশা পজিটিভ — তবু ছোট stake, গ্যারান্টি না।'
+      : '🔴 আগের ডেটা অনুযায়ী প্রত্যাশা নেগেটিভ — এই ট্রেড বাদ / অপেক্ষা করাই ভালো।') + '</div>' +
+    '<div style="margin-top:8px;color:var(--muted);font-size:12.5px">ডেটা: ' + data.source + '। এটা সিমুলেশন, ভবিষ্যদ্বাণী না — আসল ফল আলাদা হতে পারে।' + small + '</div>';
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = Object.assign(module.exports || {}, { tmSimulate, tmHistoryOutcomes, tmBacktestOutcomes });
+}

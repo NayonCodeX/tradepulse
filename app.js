@@ -2041,7 +2041,7 @@ setInterval(fetchNewsImpact, 30 * 60 * 1000);
    When a new version takes over, reload ONCE automatically so Master always
    sees the latest app without clearing cache. sessionStorage flag prevents
    reload loops; first install (no previous controller) never reloads. */
-var APP_VERSION = 'v13';
+var APP_VERSION = 'v19';
 function shouldReloadForUpdate(hadController, alreadyReloaded) {
   return !!hadController && !alreadyReloaded;
 }

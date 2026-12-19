@@ -5,8 +5,8 @@
    ForexFactory) is NEVER cached. On install the new worker takes over
    immediately (skipWaiting + clients.claim) and the page reloads once, so
    Master never has to clear cache by hand. */
-const CACHE = 'tradepulse-v17';
-const SHELL = ['index.html', 'app.js', 'features.js', 'orderflow.js', 'upgrade.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'tradepulse-v19';
+const SHELL = ['index.html', 'app.js', 'features.js', 'orderflow.js', 'upgrade.js', 'pro.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
