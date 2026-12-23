@@ -3,1166 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TradePulse v19 — Quotex Signal Analyzer Pro by Nayon Ahamed (NayonCodeX)</title>
+<title>TradePulse v23 — Quotex Auto Best Market Bot Analyzer by Nayon Ahamed (NayonCodeX)</title>
 <meta name="description" content="TradePulse by Nayon Ahamed (NayonCodeX): Quotex binary options signal analyzer — CALL/PUT, expiry, quality & risk score, scanner, backtest, Time Machine simulation, Dhaka time. No guarantee, honest data.">
 <meta name="theme-color" content="#0a0f1e">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.json">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('tradepulse_theme')==='light'?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
-<style>
-  /* ============================================================
-     TradePulse premium UI — clean dark-navy trading terminal look
-     (Quotex-style: deep navy, soft cards, bright CALL green /
-     PUT red, big numbers, muted labels). Design only.
-     ============================================================ */
-  :root {
-    --premium-ui: 1;
-    --bg: #0a0f1e; --bg2: #0d1426;
-    --card: #121a2e; --card2: #16213a; --inset: #0c1425;
-    --border: rgba(140,170,255,.13); --border2: rgba(140,170,255,.24);
-    --green: #00d68f; --green2: #00b377; --green-soft: rgba(0,214,143,.13);
-    --red: #ff4565; --red-soft: rgba(255,69,101,.13);
-    --blue: #3b82f6; --cyan: #38bdf8; --gold: #ffb020; --gold-soft: rgba(255,176,32,.11);
-    --text: #eef2fb; --muted: #93a2c0; --muted2: #6b7a9c;
-    --radius: 18px;
-    --shadow: 0 14px 36px rgba(2,6,18,.45);
-    --shadow-sm: 0 6px 18px rgba(2,6,18,.35);
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    background:
-      radial-gradient(1000px 520px at 12% -12%, rgba(59,130,246,.13), transparent 60%),
-      radial-gradient(900px 520px at 92% -6%, rgba(0,214,143,.09), transparent 60%),
-      linear-gradient(180deg, var(--bg2), var(--bg) 340px);
-    color: var(--text);
-    font-family: Inter, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-    min-height: 100vh; line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
-  }
-  ::selection { background: rgba(59,130,246,.45); }
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: var(--bg); }
-  ::-webkit-scrollbar-thumb { background: #243354; border-radius: 8px; border: 2px solid var(--bg); }
-  ::-webkit-scrollbar-thumb:hover { background: #2f4470; }
-  button, input, select { font-family: inherit; }
-  button { transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease; }
-  button:active { transform: scale(.97); }
-  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-  input, select { transition: border-color .18s ease, box-shadow .18s ease; }
-  input:focus, select:focus { outline: none; border-color: var(--blue) !important; box-shadow: 0 0 0 3px rgba(59,130,246,.22); }
-  .up { color: var(--green); } .down { color: var(--red); }
-
-  /* ---------- Top bar (sticky, glassy) ---------- */
-  .topbar {
-    position: sticky; top: 0; z-index: 50;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-    padding: 14px 26px;
-    background: rgba(10,15,30,.82);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--border);
-  }
-  .topbar > * { max-width: 1460px; }
-  .logo { font-size: 27px; font-weight: 900; letter-spacing: .4px; color: #fff; line-height: 1; }
-  .logo span { color: var(--green); }
-  .logo small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 3px; color: var(--muted2); margin-top: 4px; }
-  .badge-live {
-    background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,214,143,.45);
-    font-size: 11px; font-weight: 800; letter-spacing: 1.2px; padding: 5px 12px; border-radius: 999px;
-  }
-  .badge-live::before { content: "● "; animation: tpPulse 1.6s ease-in-out infinite; }
-  @keyframes tpPulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
-  .icon-btn {
-    background: var(--card2); border: 1px solid var(--border2); color: var(--text);
-    border-radius: 999px; padding: 8px 15px; font-size: 14px; font-weight: 700; cursor: pointer;
-  }
-  .icon-btn:hover { border-color: var(--blue); background: #1a2745; }
-  .clock { margin-left: auto; text-align: right; }
-  .clock .time { font-size: 22px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.15; }
-  .clock .date { font-size: 12px; color: var(--muted); }
-  .market-status { font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px; }
-  .market-status.open { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,214,143,.5); }
-  .market-status.closed { background: var(--red-soft); color: var(--red); border: 1px solid rgba(255,69,101,.5); }
-
-  /* ---------- Alert banner ---------- */
-  #alertBanner { display: none; max-width: 1460px; margin: 14px auto 0; padding: 0 26px; }
-  #alertBanner.show { display: block; }
-  #alertBanner .inner {
-    display: flex; align-items: center; gap: 12px;
-    background: linear-gradient(90deg, rgba(255,176,32,.16), rgba(59,130,246,.14));
-    border: 1px solid rgba(255,176,32,.55); border-radius: 16px; padding: 13px 17px; font-weight: 700;
-    box-shadow: var(--shadow-sm);
-  }
-  #alertBanner .x { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
-  #alertBanner .x:hover { color: #fff; }
-
-  /* ---------- Signal hero ---------- */
-  .hero { max-width: 1460px; margin: 0 auto; padding: 18px 26px 4px; }
-  .hero-card {
-    position: relative; overflow: hidden;
-    background: linear-gradient(165deg, #182540, var(--card) 55%);
-    border: 1px solid var(--border2); border-radius: 24px; padding: 24px 26px;
-    box-shadow: var(--shadow);
-  }
-  .hero-card::before {
-    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
-    background: linear-gradient(90deg, var(--blue), var(--cyan), var(--green));
-    opacity: .85;
-  }
-  .hero-card.buy { border-color: rgba(0,214,143,.65); box-shadow: 0 18px 44px rgba(0,214,143,.16), var(--shadow); }
-  .hero-card.buy::before { background: linear-gradient(90deg, var(--green2), var(--green)); }
-  .hero-card.sell { border-color: rgba(255,69,101,.65); box-shadow: 0 18px 44px rgba(255,69,101,.16), var(--shadow); }
-  .hero-card.sell::before { background: linear-gradient(90deg, #d92b4b, var(--red)); }
-  .hero-top { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
-  .hero-signal { flex: 1 1 280px; min-width: 0; }
-  .hero-signal .lbl { font-size: 12px; letter-spacing: 2.2px; color: var(--muted); text-transform: uppercase; font-weight: 800; }
-  .hero-big { font-size: 60px; font-weight: 900; line-height: 1.04; letter-spacing: .5px; margin-top: 4px; }
-  .hero-big.call { color: var(--green); text-shadow: 0 6px 30px rgba(0,214,143,.35); }
-  .hero-big.put { color: var(--red); text-shadow: 0 6px 30px rgba(255,69,101,.35); }
-  .hero-big.wait { color: var(--gold); font-size: 34px; }
-  .hero-sub { font-size: 15px; color: #d7e0f2; margin-top: 4px; }
-  .hero-exp {
-    display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 800;
-    background: var(--inset); border: 1px solid var(--border2); border-radius: 999px; padding: 7px 15px;
-  }
-  .hero-score, .hero-count {
-    text-align: center; min-width: 168px; padding: 16px 14px;
-    background: rgba(10,16,32,.55); border: 1px solid var(--border); border-radius: 18px;
-  }
-  .hero-score .num { font-size: 48px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-  .hero-score .num.good { color: var(--green); } .hero-score .num.low { color: var(--gold); }
-  .hero-score .cap, .hero-count .cap { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
-  .hero-count .cd { font-size: 42px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; color: #fff; }
-  .hero-facts {
-    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 16px;
-    border-top: 1px solid var(--border); font-size: 13.5px; line-height: 1.6;
-  }
-  .hero-facts > span {
-    background: var(--inset); border: 1px solid var(--border); border-radius: 999px; padding: 6px 13px;
-    color: var(--muted);
-  }
-  .hero-facts b { color: var(--text); }
-  .hero-warn {
-    display: none; margin-top: 14px; background: var(--gold-soft);
-    border: 1px solid rgba(255,176,32,.5); color: #ffd88a; border-radius: 14px;
-    padding: 12px 15px; font-size: 13.5px; line-height: 1.7;
-  }
-  .hero-warn.show { display: block; }
-  .hero-note { margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.65; }
-
-  /* ---------- Real market vs OTC schedule panel ---------- */
-  .mkt-wrap { max-width: 1460px; margin: 0 auto; padding: 14px 26px 0; }
-  .mkt-card {
-    position: relative; overflow: hidden;
-    background: linear-gradient(165deg, #182540, var(--card) 55%);
-    border: 1px solid var(--border2); border-radius: 24px; padding: 18px 22px;
-    box-shadow: var(--shadow);
-  }
-  .mkt-card::before {
-    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
-    background: linear-gradient(90deg, var(--blue), var(--green), var(--gold));
-    opacity: .85;
-  }
-  .mkt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-  .mkt-title { font-size: 20px; font-weight: 900; letter-spacing: .3px; color: #fff; }
-  .mkt-badge { font-size: 15px; font-weight: 900; padding: 7px 16px; border-radius: 999px; }
-  .mkt-badge.real { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,214,143,.55); }
-  .mkt-badge.otc { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255,176,32,.55); }
-  .mkt-countdown { font-size: 14.5px; font-weight: 800; color: #d7e0f2; font-variant-numeric: tabular-nums; }
-  .mkt-facts { display: grid; gap: 7px; margin-top: 13px; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
-  .mkt-facts b { color: var(--text); }
-  .mkt-note { margin-top: 11px; font-size: 13px; color: var(--muted); line-height: 1.65; }
-  @media (max-width: 560px) {
-    .mkt-card { padding: 15px; border-radius: 20px; }
-    .mkt-title { font-size: 17px; }
-    .mkt-badge { font-size: 14px; }
-  }
-
-  /* ---------- Expiry-direction verdict panel ---------- */
-  .exp-wrap { max-width: 1460px; margin: 0 auto; padding: 14px 26px 4px; }
-  .exp-card {
-    position: relative; overflow: hidden;
-    background: linear-gradient(165deg, #182540, var(--card) 55%);
-    border: 1px solid var(--border2); border-radius: 24px; padding: 20px 22px;
-    box-shadow: var(--shadow);
-  }
-  .exp-card::before {
-    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
-    background: linear-gradient(90deg, var(--gold), var(--cyan), var(--blue));
-    opacity: .85;
-  }
-  .exp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin-bottom: 6px; }
-  .exp-title { font-size: 21px; font-weight: 900; letter-spacing: .3px; color: #fff; }
-  .exp-sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
-  .exp-rows { display: grid; gap: 8px; margin-top: 12px; }
-  .exp-row {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
-    background: var(--inset); border: 1px solid var(--border);
-    border-left: 4px solid var(--muted2); border-radius: 14px; padding: 11px 15px;
-  }
-  .exp-row.up { border-left-color: var(--green); background: linear-gradient(90deg, var(--green-soft), var(--inset) 55%); }
-  .exp-row.down { border-left-color: var(--red); background: linear-gradient(90deg, var(--red-soft), var(--inset) 55%); }
-  .exp-row.wait { border-left-color: var(--gold); }
-  .exp-min { font-weight: 800; font-size: 15px; color: var(--muted); min-width: 74px; }
-  .exp-verdict { font-size: 22px; font-weight: 900; letter-spacing: .4px; line-height: 1.1; }
-  .exp-row.up .exp-verdict { color: var(--green); text-shadow: 0 4px 22px rgba(0,214,143,.35); }
-  .exp-row.down .exp-verdict { color: var(--red); text-shadow: 0 4px 22px rgba(255,69,101,.35); }
-  .exp-row.wait .exp-verdict { color: var(--gold); font-size: 19px; }
-  .exp-dots { font-size: 13px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .exp-reason { font-size: 13px; color: #d7e0f2; margin-left: auto; text-align: right; }
-  .exp-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.65; }
-  .exp-foot .exp-upd { margin-left: auto; color: var(--muted2); font-variant-numeric: tabular-nums; }
-  @media (max-width: 560px) {
-    .exp-card { padding: 16px; border-radius: 20px; }
-    .exp-title { font-size: 18px; }
-    .exp-verdict { font-size: 19px; }
-    .exp-row.wait .exp-verdict { font-size: 17px; }
-    .exp-min { min-width: 64px; font-size: 14px; }
-    .exp-reason { flex-basis: 100%; margin-left: 0; text-align: left; }
-  }
-
-  /* ---------- Main layout & panels ---------- */
-  .layout {
-    display: grid; grid-template-columns: 268px 1fr 308px; gap: 20px;
-    padding: 18px 26px 6px; max-width: 1460px; margin: 0 auto; align-items: start;
-  }
-  .panel {
-    background: linear-gradient(180deg, var(--card2), var(--card));
-    border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
-    box-shadow: var(--shadow-sm);
-  }
-  .panel h3, details.section .body h3 {
-    font-size: 12px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase;
-    font-weight: 800; margin-bottom: 14px;
-  }
-  .note { font-size: 13px; color: var(--muted); line-height: 1.7; }
-  .note b { color: var(--gold); }
-
-  /* ---------- Pair list ---------- */
-  .pair {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 12px 13px; border-radius: 14px; cursor: pointer;
-    border: 1px solid transparent; transition: background .16s ease, border-color .16s ease;
-  }
-  .pair:hover { background: #1a2745; }
-  .pair.active { background: linear-gradient(90deg, rgba(59,130,246,.18), rgba(59,130,246,.05)); border-color: rgba(59,130,246,.55); }
-  .pair .sym { font-weight: 800; font-size: 14.5px; }
-  .pair .prc { font-variant-numeric: tabular-nums; font-size: 14.5px; font-weight: 700; }
-  .pair .chg { font-size: 12px; font-weight: 800; }
-  .pair .src { font-size: 10.5px; color: var(--muted2); display: block; margin-top: 1px; }
-  .group-label { font-size: 11px; color: var(--muted); letter-spacing: 1.8px; margin: 16px 4px 7px; text-transform: uppercase; font-weight: 800; }
-  .group-label.hot { color: var(--gold); }
-  .group-label.dim { color: var(--muted2); }
-
-  /* ---------- Chart ---------- */
-  .chart-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
-  .chart-head .sym { font-size: 24px; font-weight: 900; letter-spacing: .3px; }
-  .chart-head .prc { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .chart-head .chg { font-weight: 800; font-size: 14px; }
-  .chart-head .tf { display: inline-flex; gap: 4px; background: var(--inset); border: 1px solid var(--border); border-radius: 999px; padding: 4px; }
-  .chart-head .tf span {
-    font-size: 12.5px; padding: 5px 13px; border-radius: 999px; color: var(--muted);
-    cursor: pointer; font-weight: 800; transition: background .16s ease, color .16s ease;
-  }
-  .chart-head .tf span:hover { color: #fff; }
-  .chart-head .tf span.on { background: var(--blue); color: #fff; box-shadow: 0 4px 14px rgba(59,130,246,.4); }
-  .chart-head .tf span.low { opacity: .55; }
-  .tv-wrap { border-radius: 16px; overflow: hidden; background: var(--inset); border: 1px solid var(--border); }
-  #tvChart { height: 420px; }
-  #tvTA { margin-top: 14px; }
-  #chart { width: 100%; height: 300px; display: block; background: var(--inset); border: 1px solid var(--border); border-radius: 16px; }
-  .tv-fallback { padding: 42px 16px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.8; }
-  .pattern-chip {
-    margin-top: 14px; padding: 12px 15px; border-radius: 14px;
-    background: var(--inset); border: 1px solid var(--border); font-size: 14px;
-  }
-  .pattern-chip b { color: var(--cyan); }
-
-  /* ---------- Confluence ---------- */
-  .conf { margin-top: 14px; }
-  .conf-verdict { font-size: 17px; font-weight: 900; padding: 13px 14px; border-radius: 14px; text-align: center; margin-bottom: 8px; }
-  .conf-verdict.strong-buy { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,214,143,.55); }
-  .conf-verdict.strong-put { background: var(--red-soft); color: var(--red); border: 1px solid rgba(255,69,101,.55); }
-  .conf-verdict.mixed { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255,176,32,.5); }
-  .conf-verdict.wait { background: var(--inset); color: var(--muted); border: 1px solid var(--border); }
-  .conf-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--border); font-size: 14px; }
-  .conf-row:last-child { border-bottom: none; }
-  .conf-row .tf { width: 36px; font-weight: 800; color: var(--muted); }
-  .conf-row .dir { font-weight: 800; width: 78px; }
-  .conf-row .bar { flex: 1; height: 7px; background: rgba(255,255,255,.09); border-radius: 999px; overflow: hidden; }
-  .conf-row .bar i { display: block; height: 100%; border-radius: 999px; }
-  .conf-row .cf { width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
-  .sessions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-  .sess { background: var(--inset); border: 1px solid var(--border); border-radius: 14px; padding: 12px 13px; font-size: 13px; }
-  .sess .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
-  .sess .dot.on { background: var(--green); box-shadow: 0 0 9px var(--green); }
-  .sess .dot.off { background: var(--red); }
-  .sess small { display: block; color: var(--muted); margin-top: 3px; font-size: 11.5px; }
-
-  /* ---------- Signal panel ---------- */
-  .signal { text-align: center; padding: 24px 14px 20px; border-radius: 20px; margin-bottom: 16px; }
-  .signal.buy { background: linear-gradient(165deg, rgba(0,214,143,.20), rgba(0,179,119,.07)); border: 1.5px solid rgba(0,214,143,.7); box-shadow: 0 14px 36px rgba(0,214,143,.18); }
-  .signal.sell { background: linear-gradient(165deg, rgba(255,69,101,.20), rgba(217,43,75,.07)); border: 1.5px solid rgba(255,69,101,.7); box-shadow: 0 14px 36px rgba(255,69,101,.18); }
-  .signal.wait { background: var(--inset); border: 1.5px solid var(--border2); }
-  .signal .big { font-size: 44px; font-weight: 900; letter-spacing: 1.5px; line-height: 1.08; }
-  .signal.buy .big { color: var(--green); } .signal.sell .big { color: var(--red); }
-  .signal.wait .big { color: var(--gold); font-size: 26px; }
-  .signal .sub { font-size: 14px; margin-top: 5px; color: #d7e0f2; }
-  .signal .conf { font-size: 14px; margin-top: 7px; color: #d7e0f2; }
-  .signal .bar { height: 8px; background: rgba(255,255,255,.13); border-radius: 999px; margin-top: 14px; overflow: hidden; }
-  .signal .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green2), var(--green)); border-radius: 999px; transition: width .5s ease; }
-  .signal.sell .bar i { background: linear-gradient(90deg, #d92b4b, var(--red)); }
-  .signal .expiry { margin-top: 14px; font-size: 15px; font-weight: 800; background: rgba(6,10,22,.5); border: 1px solid var(--border); border-radius: 12px; padding: 9px; }
-  .signal .expiry small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
-  .signal.flash { animation: flash 0.7s ease-in-out 3; }
-  @keyframes flash { 0%,100% { box-shadow: 0 14px 36px rgba(255,176,32,.15); } 50% { box-shadow: 0 14px 48px rgba(255,176,32,.65); } }
-  .ind { display: flex; justify-content: space-between; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--muted); }
-  .ind:last-child { border-bottom: none; }
-  .ind b { font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
-  .src-line { font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
-  .src-line b { color: var(--cyan); }
-  .score-row { display: flex; gap: 12px; align-items: center; margin-top: 14px; font-size: 13.5px; color: var(--muted); font-weight: 700; }
-  .score-row input[type=range] { flex: 1; accent-color: var(--green); height: 6px; cursor: pointer; }
-  .score-row b { font-size: 17px; color: var(--green); font-variant-numeric: tabular-nums; }
-
-  /* ---------- Collapsible sections ---------- */
-  .sections { max-width: 1460px; margin: 0 auto; padding: 12px 26px 6px; }
-  details.section {
-    background: linear-gradient(180deg, var(--card2), var(--card));
-    border: 1px solid var(--border); border-radius: var(--radius);
-    margin-bottom: 16px; box-shadow: var(--shadow-sm); overflow: hidden;
-  }
-  details.section summary {
-    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px;
-    padding: 19px 22px; font-size: 16.5px; font-weight: 800; transition: background .16s ease;
-  }
-  details.section summary:hover { background: rgba(59,130,246,.06); }
-  details.section summary::-webkit-details-marker { display: none; }
-  details.section summary .chev { margin-left: auto; color: var(--muted2); font-size: 13px; transition: transform .22s ease; }
-  details.section[open] summary .chev { transform: rotate(180deg); }
-  details.section summary small { font-weight: 600; color: var(--muted); font-size: 13px; }
-  details.section .body { padding: 2px 22px 22px; }
-
-  /* ---------- Buttons / tables / lists ---------- */
-  .btn {
-    background: linear-gradient(180deg, #00e39b, var(--green2)); color: #03251a; border: none;
-    border-radius: 13px; padding: 11px 20px; font-weight: 800; font-size: 14px; cursor: pointer;
-    box-shadow: 0 8px 20px rgba(0,214,143,.25);
-  }
-  .btn:hover { background: linear-gradient(180deg, #1bf0a8, #00c483); box-shadow: 0 10px 24px rgba(0,214,143,.35); }
-  .btn.ghost { background: transparent; color: var(--red); border: 1px solid rgba(255,69,101,.6); box-shadow: none; }
-  .btn.ghost:hover { background: var(--red-soft); }
-  .btn:disabled { opacity: .5; cursor: default; box-shadow: none; }
-  table.clean { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 14px; }
-  table.clean th {
-    text-align: left; font-size: 11px; letter-spacing: 1.6px; color: var(--muted2);
-    text-transform: uppercase; padding: 9px 10px; border-bottom: 1px solid var(--border2);
-  }
-  table.clean td { padding: 11px 10px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
-  table.clean tbody tr { transition: background .14s ease; }
-  table.clean tr.clickable { cursor: pointer; }
-  table.clean tr.clickable:hover { background: rgba(59,130,246,.08); }
-  .win-badge { font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
-  .win-badge.win { background: var(--green-soft); color: var(--green); }
-  .win-badge.loss { background: var(--red-soft); color: var(--red); }
-  .win-badge.pend { background: var(--gold-soft); color: var(--gold); }
-  .hist-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--border); font-size: 13px; }
-  .hist-row:last-child { border-bottom: none; }
-  .hist-row .t { color: var(--muted); font-variant-numeric: tabular-nums; }
-
-  /* ---------- News ---------- */
-  .news-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
-  .news-warn {
-    background: var(--gold-soft); border: 1px solid rgba(255,176,32,.45); color: #ffd88a;
-    border-radius: 14px; padding: 13px 15px; font-size: 13px; line-height: 1.7; margin-bottom: 14px;
-  }
-  .news-item { padding: 12px 4px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
-  .news-item:last-child { border-bottom: none; }
-  .news-item .nm { font-weight: 700; }
-  .news-item .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .news-item .hint { margin-top: 6px; font-weight: 700; }
-
-  /* ---------- Settings / inputs / OTC cards ---------- */
-  .settings .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
-  .settings input, .mm-grid input, select, input[type=number], input[type=password], input[type=text] {
-    background: var(--inset); border: 1px solid var(--border2); color: var(--text);
-    border-radius: 13px; padding: 11px 14px; font-size: 14px;
-  }
-  .settings input { flex: 1; min-width: 220px; }
-  .settings .hint { font-size: 13px; color: var(--muted); line-height: 1.7; margin-top: 10px; }
-  .settings .hint b { color: var(--gold); }
-  .key-cta {
-    background: linear-gradient(90deg, rgba(255,176,32,.15), rgba(59,130,246,.10));
-    border: 1px solid rgba(255,176,32,.55); border-radius: 14px; padding: 14px;
-    font-size: 14px; line-height: 1.7; margin-top: 12px;
-  }
-  .otc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
-  .otc-card {
-    background: var(--inset); border: 1px solid var(--border); border-radius: 16px; padding: 15px;
-    cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .12s ease;
-  }
-  .otc-card:hover { border-color: var(--border2); background: #101a30; }
-  .otc-card.active { border-color: rgba(59,130,246,.65); background: linear-gradient(160deg, rgba(59,130,246,.14), var(--inset)); }
-  .otc-card .sym { font-weight: 800; }
-  .otc-card .prc { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; }
-  .otc-card .sig { font-size: 13px; font-weight: 800; margin-top: 4px; }
-  .mm-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
-  .mm-grid label { font-size: 13.5px; color: var(--muted); font-weight: 700; }
-  .mm-grid input { width: 150px; margin-left: 6px; }
-
-  /* ---------- Crypto order flow ---------- */
-  .of-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 12px; }
-  .of-tools .btn { padding: 9px 19px; border-radius: 999px; }
-  .of-tools .btn.of-off { background: var(--inset); color: var(--muted); border: 1px solid var(--border2); box-shadow: none; }
-  .of-tools .btn.of-off:hover { color: #fff; border-color: var(--blue); }
-  .of-status { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .of-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .of-metric { background: var(--inset); border: 1px solid var(--border); border-radius: 16px; padding: 15px; min-width: 0; }
-  .of-metric .of-label { font-size: 11.5px; letter-spacing: 1.4px; color: var(--muted2); text-transform: uppercase; font-weight: 800; }
-  .of-metric .of-value { font-size: 28px; font-weight: 900; line-height: 1.15; margin-top: 5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .of-metric .of-explain { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 5px; }
-  .of-alert {
-    display: none; margin-top: 14px; background: var(--gold-soft);
-    border: 1px solid rgba(255,176,32,.55); color: #ffd88a; border-radius: 14px;
-    padding: 13px 15px; font-size: 14px; line-height: 1.7; font-weight: 700;
-  }
-  .of-alert.show { display: block; }
-  .of-bars { margin-top: 16px; }
-  .of-row {
-    display: grid; grid-template-columns: 72px minmax(110px, 1fr) 128px 112px; gap: 12px;
-    align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--border);
-    font-size: 13px; font-variant-numeric: tabular-nums;
-  }
-  .of-row:last-child { border-bottom: none; }
-  .of-row .of-time { color: var(--muted); font-weight: 700; }
-  .of-bar { display: flex; height: 18px; overflow: hidden; border-radius: 7px; background: rgba(255,69,101,.75); }
-  .of-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green2), var(--green)); transition: width .5s ease; }
-  .of-row .of-delta { text-align: right; font-weight: 900; }
-  .of-row .of-price { text-align: right; color: #c3cfe6; }
-  .of-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
-  .of-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
-
-  /* ---------- Footer ---------- */
-  .foot { padding: 10px 26px 30px; max-width: 1460px; margin: 0 auto; color: var(--muted2); font-size: 12.5px; line-height: 1.85; }
-  .foot b { color: var(--gold); }
-  .foot a { color: var(--cyan); text-decoration: none; font-weight: 700; }
-  .foot a:hover { text-decoration: underline; }
-
-  /* ---------- Responsive (phone-first use) ---------- */
-  @media (max-width: 980px) {
-    .layout { grid-template-columns: 1fr; }
-    .panel-chart { order: 1; }
-    .panel-pairs { order: 2; }
-    .panel-signal { order: 3; }
-    .news-grid { grid-template-columns: 1fr; }
-    .clock { margin-left: 0; }
-    #tvChart { height: 340px; }
-    .topbar { padding: 12px 16px; }
-    .layout, .sections, .foot, .hero, .exp-wrap, .mkt-wrap, #alertBanner { padding-left: 16px; padding-right: 16px; }
-    .hero-card { padding: 20px; border-radius: 20px; }
-    .hero-big { font-size: 46px; }
-    .hero-big.wait { font-size: 29px; }
-    .hero-score .num { font-size: 38px; }
-    .hero-count .cd { font-size: 33px; }
-    .hero-top { gap: 12px; }
-    .hero-score, .hero-count { min-width: 0; flex: 1 1 128px; }
-    .of-grid { grid-template-columns: 1fr 1fr; }
-    .of-metric .of-value { font-size: 23px; }
-    .of-row { grid-template-columns: 58px minmax(76px, 1fr) 96px; gap: 8px; }
-    .of-row .of-price { display: none; }
-    .of-status { margin-left: 0; width: 100%; }
-  }
-  @media (max-width: 560px) {
-    .logo { font-size: 23px; }
-    .clock .time { font-size: 18px; }
-    .panel { padding: 16px; border-radius: 16px; }
-    details.section summary { padding: 16px; font-size: 15px; }
-    details.section .body { padding: 2px 16px 18px; }
-    .hero-signal { flex-basis: 100%; }
-    .signal .big { font-size: 38px; }
-    table.clean { font-size: 13px; }
-    table.clean td, table.clean th { padding: 9px 6px; }
-    .of-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
-    .of-metric { padding: 12px; }
-    .sessions { grid-template-columns: 1fr 1fr; gap: 8px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-    html { scroll-behavior: auto; }
-  }
-
-  /* ============================================================
-     Aurora glow upgrade — unique premium look + glowing
-     BUY/SELL signal lamp. Design only; IDs/logic unchanged.
-     Glow strength comes from --glow (0.35–1, set from the
-     quality score in app.js) and --s on expiry rows.
-     ============================================================ */
-  body::before {
-    content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(42% 34% at 18% 22%, rgba(59,130,246,.20), transparent 70%),
-      radial-gradient(38% 30% at 84% 16%, rgba(0,214,143,.15), transparent 70%),
-      radial-gradient(46% 38% at 72% 88%, rgba(124,58,237,.14), transparent 70%),
-      radial-gradient(34% 28% at 12% 92%, rgba(255,69,101,.09), transparent 70%);
-    animation: tpAurora 26s ease-in-out infinite alternate;
-  }
-  @keyframes tpAurora {
-    0% { transform: translate3d(-2%,-1%,0) scale(1); }
-    50% { transform: translate3d(2%,2%,0) scale(1.06); }
-    100% { transform: translate3d(-1%,3%,0) scale(1.03); }
-  }
-  @keyframes tpRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-  .hero { animation: tpRise .65s ease both; }
-  .mkt-wrap { animation: tpRise .65s .08s ease both; }
-  .exp-wrap { animation: tpRise .65s .16s ease both; }
-  .layout { animation: tpRise .65s .24s ease both; }
-  .sections { animation: tpRise .65s .32s ease both; }
-
-  /* Glass cards with inner glow + bright top edge */
-  .hero-card, .mkt-card, .exp-card {
-    background: linear-gradient(165deg, rgba(30,45,80,.78), rgba(15,23,44,.82) 58%);
-    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 0 42px rgba(59,130,246,.06), var(--shadow);
-  }
-  .panel, details.section {
-    background: linear-gradient(180deg, rgba(26,39,70,.72), rgba(16,24,46,.78));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), var(--shadow-sm);
-  }
-  .logo {
-    background: linear-gradient(92deg, #fff 20%, #7dd3fc 55%, var(--green));
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .logo small { -webkit-text-fill-color: var(--muted2); }
-  .badge-live { box-shadow: 0 0 16px rgba(0,214,143,.45), inset 0 0 8px rgba(0,214,143,.25); }
-  .market-status.open { box-shadow: 0 0 14px rgba(0,214,143,.35); }
-  .market-status.closed { box-shadow: 0 0 14px rgba(255,69,101,.30); }
-  .mkt-badge.real { box-shadow: 0 0 18px rgba(0,214,143,.45); }
-  .mkt-badge.otc { box-shadow: 0 0 18px rgba(255,176,32,.35); }
-
-  /* Hero card lights up with the signal */
-  .hero-card { transition: border-color .45s ease, box-shadow .45s ease; }
-  .hero-card::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-    transition: opacity .45s ease;
-  }
-  .hero-card.buy {
-    border-color: rgba(0,214,143,.85);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.10),
-      0 0 calc(24px + 58px * var(--glow, .6)) rgba(0,214,143,.42), var(--shadow);
-  }
-  .hero-card.buy::after { opacity: 1; background: radial-gradient(58% 90% at 16% 0%, rgba(0,214,143,.20), transparent 70%); }
-  .hero-card.sell {
-    border-color: rgba(255,69,101,.85);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.10),
-      0 0 calc(24px + 58px * var(--glow, .6)) rgba(255,69,101,.42), var(--shadow);
-  }
-  .hero-card.sell::after { opacity: 1; background: radial-gradient(58% 90% at 16% 0%, rgba(255,69,101,.20), transparent 70%); }
-  .hero-card.wait { border-color: rgba(255,176,32,.38); }
-  .hero-card.wait::after { opacity: 1; background: radial-gradient(58% 90% at 16% 0%, rgba(255,176,32,.07), transparent 70%); }
-  .hero-top, .hero-facts, .hero-warn, .hero-note { position: relative; z-index: 1; }
-  .hero-big.call { text-shadow: 0 0 18px rgba(0,214,143,.85), 0 0 46px rgba(0,214,143,.55), 0 6px 30px rgba(0,214,143,.35); }
-  .hero-big.put { text-shadow: 0 0 18px rgba(255,69,101,.85), 0 0 46px rgba(255,69,101,.55), 0 6px 30px rgba(255,69,101,.35); }
-  .hero-score .num.good { text-shadow: 0 0 22px rgba(0,214,143,.65); }
-
-  /* THE glowing BUY/SELL lamp button (state from hero-card class) */
-  .signal-lamp {
-    display: inline-flex; align-items: center; gap: 11px;
-    margin-top: 16px; padding: 15px 34px; border-radius: 999px;
-    font-size: 25px; font-weight: 900; letter-spacing: 2.5px; line-height: 1;
-    border: 2px solid rgba(255,176,32,.40); color: var(--gold);
-    background: linear-gradient(180deg, rgba(255,176,32,.10), rgba(255,176,32,.03));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 6px 18px rgba(2,6,18,.4);
-    transition: background .4s ease, color .4s ease, border-color .4s ease, box-shadow .4s ease;
-    user-select: none; -webkit-user-select: none;
-  }
-  .signal-lamp .lamp-dot {
-    width: 14px; height: 14px; border-radius: 50%; flex: none;
-    background: var(--gold); box-shadow: 0 0 10px rgba(255,176,32,.8);
-  }
-  .signal-lamp::after { content: "অপেক্ষা ⏸"; font-size: 19px; letter-spacing: 1px; }
-  .hero-card.buy .signal-lamp {
-    color: #03251a; border-color: rgba(160,255,220,.9);
-    background: linear-gradient(180deg, #2bffb4, var(--green) 55%, var(--green2));
-    animation: tpLampGreen 1.5s ease-in-out infinite;
-  }
-  .hero-card.buy .signal-lamp .lamp-dot { background: #03251a; box-shadow: 0 0 0 4px rgba(3,37,26,.22); animation: tpPulse 1.5s ease-in-out infinite; }
-  .hero-card.buy .signal-lamp::after { content: "▲ BUY · CALL"; font-size: 25px; letter-spacing: 2.5px; }
-  .hero-card.sell .signal-lamp {
-    color: #fff; border-color: rgba(255,190,205,.9);
-    background: linear-gradient(180deg, #ff6b8a, var(--red) 55%, #d92b4b);
-    animation: tpLampRed 1.5s ease-in-out infinite;
-  }
-  .hero-card.sell .signal-lamp .lamp-dot { background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.28); animation: tpPulse 1.5s ease-in-out infinite; }
-  .hero-card.sell .signal-lamp::after { content: "▼ SELL · PUT"; font-size: 25px; letter-spacing: 2.5px; }
-  @keyframes tpLampGreen {
-    0%,100% { box-shadow: 0 0 calc(20px + 34px * var(--glow, .6)) rgba(0,214,143,.75), 0 12px 34px rgba(0,214,143,.45), inset 0 1px 0 rgba(255,255,255,.65); }
-    50% { box-shadow: 0 0 calc(34px + 62px * var(--glow, .6)) rgba(0,214,143,.95), 0 12px 42px rgba(0,214,143,.60), inset 0 1px 0 rgba(255,255,255,.75); }
-  }
-  @keyframes tpLampRed {
-    0%,100% { box-shadow: 0 0 calc(20px + 34px * var(--glow, .6)) rgba(255,69,101,.75), 0 12px 34px rgba(255,69,101,.45), inset 0 1px 0 rgba(255,255,255,.55); }
-    50% { box-shadow: 0 0 calc(34px + 62px * var(--glow, .6)) rgba(255,69,101,.95), 0 12px 42px rgba(255,69,101,.60), inset 0 1px 0 rgba(255,255,255,.65); }
-  }
-  @media (max-width: 560px) {
-    .signal-lamp { padding: 13px 26px; }
-    .hero-card.buy .signal-lamp::after, .hero-card.sell .signal-lamp::after { font-size: 21px; }
-  }
-
-  /* Signal panel (right column) glows in sync */
-  .signal { transition: border-color .4s ease, box-shadow .4s ease; }
-  .signal.buy { animation: tpSigGreen 1.8s ease-in-out infinite; }
-  .signal.sell { animation: tpSigRed 1.8s ease-in-out infinite; }
-  .signal.buy .big { text-shadow: 0 0 22px rgba(0,214,143,.8); }
-  .signal.sell .big { text-shadow: 0 0 22px rgba(255,69,101,.8); }
-  @keyframes tpSigGreen {
-    0%,100% { box-shadow: 0 0 calc(14px + 26px * var(--glow, .6)) rgba(0,214,143,.45), 0 14px 36px rgba(0,214,143,.18); }
-    50% { box-shadow: 0 0 calc(24px + 44px * var(--glow, .6)) rgba(0,214,143,.65), 0 14px 40px rgba(0,214,143,.26); }
-  }
-  @keyframes tpSigRed {
-    0%,100% { box-shadow: 0 0 calc(14px + 26px * var(--glow, .6)) rgba(255,69,101,.45), 0 14px 36px rgba(255,69,101,.18); }
-    50% { box-shadow: 0 0 calc(24px + 44px * var(--glow, .6)) rgba(255,69,101,.65), 0 14px 40px rgba(255,69,101,.26); }
-  }
-
-  /* Expiry rows light up by verdict, brighter = stronger */
-  .exp-row { transition: box-shadow .4s ease, border-color .4s ease; }
-  .exp-row.up {
-    border-color: rgba(0,214,143,.55);
-    box-shadow: 0 0 20px rgba(0,214,143,.30), inset 0 0 18px rgba(0,214,143,.10);
-    box-shadow: 0 0 calc(8px + 30px * var(--s, .6)) rgb(0 214 143 / calc(.14 + .34 * var(--s, .6))),
-      inset 0 0 18px rgb(0 214 143 / calc(.05 + .12 * var(--s, .6)));
-  }
-  .exp-row.down {
-    border-color: rgba(255,69,101,.55);
-    box-shadow: 0 0 20px rgba(255,69,101,.30), inset 0 0 18px rgba(255,69,101,.10);
-    box-shadow: 0 0 calc(8px + 30px * var(--s, .6)) rgb(255 69 101 / calc(.14 + .34 * var(--s, .6))),
-      inset 0 0 18px rgb(255 69 101 / calc(.05 + .12 * var(--s, .6)));
-  }
-  .exp-row.up .exp-verdict { text-shadow: 0 0 16px rgba(0,214,143,.8); }
-  .exp-row.down .exp-verdict { text-shadow: 0 0 16px rgba(255,69,101,.8); }
-  .exp-row.wait { opacity: .82; }
-
-  /* Premium micro-touches */
-  .pair.active { box-shadow: 0 0 16px rgba(59,130,246,.35), inset 0 0 12px rgba(59,130,246,.12); }
-  .conf-verdict.strong-buy { box-shadow: 0 0 18px rgba(0,214,143,.40); }
-  .conf-verdict.strong-put { box-shadow: 0 0 18px rgba(255,69,101,.40); }
-  .btn { position: relative; overflow: hidden; }
-  .btn::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%);
-    transform: translateX(-120%); transition: transform .55s ease;
-  }
-  .btn:hover::after { transform: translateX(120%); }
-  .otc-card.active { box-shadow: 0 0 16px rgba(59,130,246,.35); }
-  @media (prefers-reduced-motion: reduce) {
-    body::before, .signal-lamp, .signal.buy, .signal.sell { animation: none !important; }
-    .hero-card.buy .signal-lamp { box-shadow: 0 0 34px rgba(0,214,143,.8), 0 12px 34px rgba(0,214,143,.45); }
-    .hero-card.sell .signal-lamp { box-shadow: 0 0 34px rgba(255,69,101,.8), 0 12px 34px rgba(255,69,101,.45); }
-  }
-
-  /* ---------- Advanced features: scanner / accuracy / loss guard / guide ---------- */
-  .state-pill { display: inline-block; font-size: 14px; font-weight: 800; padding: 8px 16px; border-radius: 999px; margin: 12px 0 4px; }
-  .state-pill.ok { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,214,143,.55); box-shadow: 0 0 16px rgba(0,214,143,.35); }
-  .state-pill.bad { background: var(--red-soft); color: var(--red); border: 1px solid rgba(255,69,101,.55); }
-  .state-pill.warn { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(255,176,32,.55); }
-  .guide { margin-top: 12px; display: grid; gap: 8px; font-size: 14px; line-height: 1.7; color: #d7e0f2; }
-  .guide .step { background: var(--inset); border: 1px solid var(--border); border-radius: 14px; padding: 11px 15px; }
-  .guide .step b { color: var(--cyan); }
-  .scan-top { display: grid; gap: 10px; margin: 14px 0 4px; }
-  .scan-row {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; cursor: pointer;
-    border-radius: 16px; padding: 14px 17px; border: 1.5px solid var(--border2); background: var(--inset);
-    transition: transform .12s ease, box-shadow .2s ease;
-  }
-  .scan-row:hover { transform: translateY(-1px); }
-  .scan-row.call { border-color: rgba(0,214,143,.7); box-shadow: 0 0 22px rgba(0,214,143,.35), inset 0 0 18px rgba(0,214,143,.10); }
-  .scan-row.put { border-color: rgba(255,69,101,.7); box-shadow: 0 0 22px rgba(255,69,101,.35), inset 0 0 18px rgba(255,69,101,.10); }
-  .scan-row .rank { font-size: 20px; font-weight: 900; color: var(--gold); }
-  .scan-row .pair-name { font-size: 18px; font-weight: 900; }
-  .scan-row .dir { font-size: 20px; font-weight: 900; }
-  .scan-row.call .dir { color: var(--green); text-shadow: 0 0 14px rgba(0,214,143,.8); }
-  .scan-row.put .dir { color: var(--red); text-shadow: 0 0 14px rgba(255,69,101,.8); }
-  .scan-row .meta { margin-left: auto; font-size: 13.5px; color: var(--muted); font-weight: 700; }
-  .scan-empty { border: 1.5px dashed rgba(255,176,32,.5); border-radius: 16px; padding: 16px; font-size: 15px; font-weight: 800; color: var(--gold); text-align: center; }
-  .acc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-  .acc-cell { background: var(--inset); border: 1px solid var(--border); border-radius: 16px; padding: 14px; text-align: center; }
-  .acc-cell .v { font-size: 26px; font-weight: 900; line-height: 1.15; }
-  .acc-cell .k { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.55; }
-  .lg-warn { display: none; margin-top: 14px; border-radius: 16px; padding: 15px 17px; font-size: 16px; font-weight: 900; line-height: 1.65; }
-  .lg-warn.show { display: block; }
-  .lg-warn.amber { background: var(--gold-soft); border: 1.5px solid rgba(255,176,32,.65); color: #ffd88a; box-shadow: 0 0 20px rgba(255,176,32,.30); }
-  .lg-warn.red { background: var(--red-soft); border: 1.5px solid rgba(255,69,101,.7); color: #ffb3c2; box-shadow: 0 0 24px rgba(255,69,101,.40); }
-  .overlap-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); font-size: 14.5px; font-weight: 800; }
-  .overlap-row .fire { color: var(--gold); text-shadow: 0 0 14px rgba(255,176,32,.6); }
-  /* ১ মিনিট মোড: toggle + live candle status line */
-  .btn.onemin-on { background: linear-gradient(180deg, #ffd88a, #ffb020); color: #3a2703; box-shadow: 0 0 22px rgba(255,176,32,.55), 0 10px 24px rgba(255,176,32,.30); }
-  .btn.onemin-on:hover { background: linear-gradient(180deg, #ffe3a8, #ffb020); box-shadow: 0 0 28px rgba(255,176,32,.70), 0 10px 24px rgba(255,176,32,.35); }
-  .onemin-status { margin-top: 14px; border-radius: 16px; padding: 14px 17px; font-size: 16px; font-weight: 800; line-height: 1.65; }
-  .best-market { margin-top: 14px; border-radius: 16px; padding: 14px 17px; font-size: 17px; font-weight: 900; line-height: 1.6; }
-  .best-market small { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.6; }
-  .best-market.call { background: rgba(0,214,143,.12); border: 1.5px solid rgba(0,214,143,.65); color: #b8ffe4; box-shadow: 0 0 24px rgba(0,214,143,.35); }
-  .best-market.put { background: rgba(255,69,101,.12); border: 1.5px solid rgba(255,69,101,.65); color: #ffd3dc; box-shadow: 0 0 24px rgba(255,69,101,.35); }
-  .best-market.none { background: var(--gold-soft); border: 1.5px solid rgba(255,176,32,.55); color: #ffd88a; }
-  .onemin-status small { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.6; }
-  .onemin-status.go { background: rgba(0,214,143,.12); border: 1.5px solid rgba(0,214,143,.65); color: #b8ffe4; box-shadow: 0 0 24px rgba(0,214,143,.35); }
-  .onemin-status.skip { background: var(--gold-soft); border: 1.5px solid rgba(255,176,32,.55); color: #ffd88a; }
-
-  /* ---------- Six features: chart / compare / pattern / daily ---------- */
-  .tp-panel-title { font-size: 16px; font-weight: 800; margin: 16px 0 8px; }
-  .tp-panel-title small { font-weight: 600; color: var(--muted); font-size: 13px; }
-  .sig-chart { width: 100%; height: auto; color: var(--muted); display: block; }
-  .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 6px; }
-  .chart-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  .cmp-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; font-weight: 800; }
-  .cmp-controls select { background: var(--inset); border: 1px solid var(--border2); color: var(--text); border-radius: 12px; padding: 11px 13px; font-size: 15px; font-weight: 700; }
-  .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .cmp-card { background: var(--inset); border: 1.5px solid var(--border); border-radius: 16px; padding: 16px; }
-  .cmp-card.winner { border-color: rgba(255,176,32,.75); box-shadow: 0 0 26px rgba(255,176,32,.28); }
-  .cmp-pair { font-size: 19px; font-weight: 900; }
-  .cmp-best { font-size: 13px; color: var(--gold); }
-  .cmp-dir { font-size: 24px; font-weight: 900; margin: 4px 0 10px; }
-  .cmp-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
-  .cmp-row b { color: var(--text); }
-  .cmp-verdict { margin-top: 12px; font-size: 15.5px; font-weight: 800; line-height: 1.65; }
-  .cmp-verdict small { display: block; font-weight: 600; color: var(--muted); font-size: 13px; }
-  .pattern-card { display: flex; gap: 16px; align-items: center; margin-top: 12px; background: var(--inset); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
-  .pattern-svg { width: 84px; height: auto; flex: none; }
-  .pattern-name { font-size: 18px; font-weight: 900; }
-  .pattern-name small { color: var(--muted); font-weight: 700; }
-  .pattern-meaning { font-size: 15px; font-weight: 700; margin: 3px 0 5px; line-height: 1.65; }
-  .pattern-empty { font-size: 14.5px; font-weight: 700; color: var(--muted); }
-  .daily-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 6px; }
-  #copySignalBtn:disabled { opacity: .55; cursor: not-allowed; }
-  @media (max-width: 560px) { .cmp-grid { grid-template-columns: 1fr; } .pattern-card { flex-direction: column; text-align: center; } }
-
-  /* ---------- Light theme (premium, readable; glow stays clear) ---------- */
-  html[data-theme="light"] {
-    --bg: #eef2fa; --bg2: #e3ebf9;
-    --card: #ffffff; --card2: #f2f6fd; --inset: #eef3fb;
-    --border: rgba(30,58,120,.14); --border2: rgba(30,58,120,.28);
-    --green: #00996a; --green2: #00b377; --green-soft: rgba(0,153,106,.12);
-    --red: #e0244a; --red-soft: rgba(224,36,74,.10);
-    --blue: #2563eb; --cyan: #0284c7; --gold: #b97a00; --gold-soft: rgba(185,122,0,.12);
-    --text: #14213d; --muted: #4c5d80; --muted2: #71829f;
-    --shadow: 0 14px 36px rgba(30,58,120,.16);
-    --shadow-sm: 0 6px 18px rgba(30,58,120,.12);
-  }
-  html[data-theme="light"] body {
-    background:
-      radial-gradient(1000px 520px at 12% -12%, rgba(59,130,246,.16), transparent 60%),
-      radial-gradient(900px 520px at 92% -6%, rgba(0,180,120,.12), transparent 60%),
-      linear-gradient(180deg, var(--bg2), var(--bg) 340px);
-  }
-  html[data-theme="light"] .topbar { background: rgba(255,255,255,.86); }
-  html[data-theme="light"] .logo, html[data-theme="light"] .clock .time { color: #0d1b33; }
-  html[data-theme="light"] .icon-btn:hover { background: #e2ebfa; }
-  html[data-theme="light"] ::-webkit-scrollbar-track { background: var(--bg); }
-  html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #b9c9e4; border-color: var(--bg); }
-  html[data-theme="light"] .hero-card { background: linear-gradient(165deg, #ffffff, var(--card2) 55%); }
-  html[data-theme="light"] .hero-card.buy { box-shadow: 0 18px 44px rgba(0,153,106,.28), var(--shadow); }
-  html[data-theme="light"] .hero-card.sell { box-shadow: 0 18px 44px rgba(224,36,74,.26), var(--shadow); }
-  html[data-theme="light"] select, html[data-theme="light"] input {
-    background: #ffffff !important; color: #14213d !important; border-color: rgba(30,58,120,.30) !important;
-  }
-  html[data-theme="light"] .onemin-status.go { color: #065f46; }
-  html[data-theme="light"] .onemin-status.skip { color: #8a5c00; }
-  html[data-theme="light"] .best-market.call { color: #065f46; }
-  html[data-theme="light"] .best-market.put { color: #9f1239; }
-  html[data-theme="light"] .best-market.none { color: #8a5c00; }
-  html[data-theme="light"] .lg-warn.red { color: #9f1239; }
-  html[data-theme="light"] .cmp-card.winner { box-shadow: 0 0 26px rgba(217,150,0,.35); }
-
-  /* ---------- Bottom tab navigation (sections) ---------- */
-  body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  .tab-page { display: none; }
-  .tab-page.active { display: block; animation: tpRise .35s ease both; }
-  .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
-    display: flex; justify-content: space-around; align-items: stretch;
-    background: rgba(10,15,30,.92);
-    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    border-top: 1px solid var(--border2);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -10px 30px rgba(2,6,18,.45);
-  }
-  html[data-theme="light"] .bottom-nav { background: rgba(255,255,255,.94); box-shadow: 0 -10px 30px rgba(30,58,120,.18); }
-  .bottom-nav button {
-    flex: 1 1 0; max-width: 180px; background: none; border: none; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    padding: 7px 2px 5px; border-radius: 14px; color: var(--muted);
-    font-size: 12.5px; font-weight: 800; line-height: 1.25;
-  }
-  .bottom-nav button .ic { font-size: 21px; line-height: 1.1; }
-  .bottom-nav button.active { color: var(--green); background: var(--green-soft); }
-  .bottom-nav button:active { transform: scale(.96); }
-  .tab-card {
-    background: linear-gradient(180deg, var(--card2), var(--card));
-    border: 1px solid var(--border); border-radius: var(--radius);
-    margin-bottom: 16px; box-shadow: var(--shadow-sm); padding: 19px 22px;
-  }
-  .btn.mt-win { background: linear-gradient(135deg, var(--green2), var(--green)); color: #04241a; font-weight: 900; }
-  .btn.mt-loss { background: linear-gradient(135deg, #d92b4b, var(--red)); color: #fff; font-weight: 900; }
-  @media (prefers-reduced-motion: reduce) {
-    .tab-page.active { animation: none; }
-  }
-
-  /* ============================================================
-     v15 HOME redesign — premium Quotex-style dark navy.
-     Design/layout only: every ID, feature and JS hook unchanged.
-     Mobile-first, transform/opacity motion, blur dropped on
-     small screens so low-end phones stay fast.
-     ============================================================ */
-  :root {
-    --v15-line: rgba(125,211,252,.20);
-    --v15-tile: linear-gradient(160deg, rgba(38,56,98,.72), rgba(13,21,42,.82));
-    --v15-tile-line: rgba(140,170,255,.20);
-    --v15-radius: 26px;
-  }
-  body { letter-spacing: .1px; }
-  #tab-home { max-width: 1460px; margin: 0 auto; }
-
-  /* --- Top bar: slimmer glass, glowing logo mark --- */
-  .topbar {
-    gap: 10px; padding: 12px 26px;
-    background: linear-gradient(180deg, rgba(13,20,40,.92), rgba(10,15,30,.84));
-    border-bottom: 1px solid var(--v15-line);
-    box-shadow: 0 12px 32px rgba(2,6,18,.38);
-  }
-  .logo { position: relative; padding-left: 46px; font-size: 26px; }
-  .logo::before {
-    content: "📈"; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-    width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px;
-    border-radius: 12px; -webkit-text-fill-color: initial;
-    background: linear-gradient(145deg, rgba(0,214,143,.30), rgba(59,130,246,.28));
-    border: 1px solid rgba(125,211,252,.45);
-    box-shadow: 0 0 18px rgba(0,214,143,.35), inset 0 1px 0 rgba(255,255,255,.25);
-  }
-  .logo small { letter-spacing: 2.6px; }
-  .icon-btn { padding: 8px 14px; background: rgba(22,33,58,.78); }
-  .icon-btn:hover { box-shadow: 0 0 14px rgba(59,130,246,.35); }
-  .clock .time { text-shadow: 0 0 18px rgba(125,211,252,.35); }
-  .market-status { border: 1px solid transparent; }
-
-  /* --- Home greeting + quick actions (new, navigation only) --- */
-  .home-head { padding: 20px 26px 2px; animation: tpRise .55s ease both; }
-  .home-head h1 {
-    font-size: clamp(24px, 4.6vw, 38px); font-weight: 900; line-height: 1.22; letter-spacing: .2px;
-    background: linear-gradient(92deg, #fff 15%, #7dd3fc 58%, var(--green));
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .home-head p { margin-top: 5px; font-size: 14px; color: var(--muted); line-height: 1.65; max-width: 640px; }
-  .quick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
-  .quick-chip {
-    display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer;
-    padding: 13px 15px; border-radius: 18px; color: var(--text);
-    background: var(--v15-tile); border: 1px solid var(--v15-tile-line);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), var(--shadow-sm);
-    font-size: 14.5px; font-weight: 800; line-height: 1.3;
-  }
-  .quick-chip small { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 2px; }
-  .quick-chip .qic {
-    flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 19px;
-    border-radius: 13px; background: rgba(59,130,246,.16); border: 1px solid rgba(125,211,252,.32);
-  }
-  .quick-chip:nth-child(2) .qic { background: rgba(0,214,143,.14); border-color: rgba(0,214,143,.38); }
-  .quick-chip:nth-child(3) .qic { background: rgba(255,176,32,.13); border-color: rgba(255,176,32,.38); }
-  .quick-chip:nth-child(4) .qic { background: rgba(167,139,250,.15); border-color: rgba(167,139,250,.40); }
-  .quick-chip:hover { border-color: rgba(125,211,252,.55); box-shadow: 0 10px 26px rgba(2,6,18,.42), 0 0 16px rgba(59,130,246,.22); }
-  .quick-chip:active { transform: scale(.98); }
-
-  /* --- Hero: the signal stage --- */
-  .hero { padding: 16px 26px 4px; }
-  .hero-card {
-    border-radius: var(--v15-radius); padding: 26px;
-    background:
-      radial-gradient(560px 300px at 14% -10%, rgba(59,130,246,.20), transparent 65%),
-      radial-gradient(480px 280px at 96% 0%, rgba(0,214,143,.12), transparent 65%),
-      linear-gradient(165deg, rgba(30,45,80,.86), rgba(13,21,42,.90) 60%);
-    border: 1px solid var(--v15-line);
-  }
-  .hero-card::before { height: 4px; }
-  .hero-top {
-    display: grid; gap: 16px; align-items: stretch;
-    grid-template-columns: minmax(0, 1.55fr) minmax(170px, .72fr) minmax(210px, .9fr);
-  }
-  .hero-signal {
-    min-width: 0; padding: 6px 4px 2px;
-    background: radial-gradient(340px 200px at 22% 30%, rgba(125,211,252,.10), transparent 70%);
-    border-radius: 20px;
-  }
-  .hero-signal .lbl {
-    display: inline-flex; align-items: center; gap: 7px;
-    background: rgba(10,16,32,.55); border: 1px solid var(--v15-tile-line);
-    border-radius: 999px; padding: 6px 13px; letter-spacing: 1.6px;
-  }
-  .hero-big { font-size: clamp(46px, 7vw, 68px); margin-top: 10px; }
-  .hero-big.wait { font-size: clamp(30px, 5vw, 40px); color: var(--gold); text-shadow: 0 0 26px rgba(255,176,32,.35); }
-  .signal-lamp { margin-top: 18px; padding: 17px 40px; }
-  .hero-sub { margin-top: 14px; font-size: 15.5px; }
-  .hero-exp { background: rgba(6,10,22,.55); border-color: var(--v15-tile-line); }
-
-  /* Quality + countdown as glowing glass tiles */
-  .hero-score, .hero-count {
-    min-width: 0; padding: 18px 16px; border-radius: 22px;
-    background: var(--v15-tile); border: 1px solid var(--v15-tile-line);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), var(--shadow-sm);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-  }
-  .hero-score .num {
-    width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%;
-    font-size: 42px;
-    background: radial-gradient(circle at 50% 38%, rgba(125,211,252,.16), rgba(10,16,32,.72) 68%);
-    border: 3px solid rgba(255,176,32,.55);
-    box-shadow: 0 0 26px rgba(255,176,32,.28), inset 0 0 22px rgba(255,176,32,.12);
-  }
-  .hero-score .num.good {
-    border-color: rgba(0,214,143,.75);
-    box-shadow: 0 0 30px rgba(0,214,143,.45), inset 0 0 22px rgba(0,214,143,.16);
-  }
-  .hero-count .cd {
-    font-size: 46px; padding: 8px 18px; border-radius: 16px;
-    background: rgba(6,10,22,.55); border: 1px solid var(--v15-tile-line);
-    text-shadow: 0 0 20px rgba(125,211,252,.45);
-  }
-  .hero-count .btn { width: 100%; margin-top: 8px !important; padding: 10px 12px !important; font-size: 13px !important; border-radius: 12px; }
-  .hero-count > div[style] { width: 100%; }
-
-  /* Best-market + 1-min status: bolder, centred stage bars */
-  .best-market, .onemin-status { border-radius: 18px; padding: 16px 18px; margin-top: 18px; }
-  .best-market { font-size: 18px; }
-
-  /* Signal facts: tidy chip grid */
-  .hero-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 9px; }
-  .hero-facts > span {
-    border-radius: 14px; padding: 10px 13px; font-size: 13px;
-    background: rgba(10,16,32,.55); border: 1px solid var(--v15-tile-line);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
-  }
-  .hero-warn { border-radius: 16px; }
-  .hero-note { font-size: 13.5px; }
-
-  /* --- Market / expiry cards match the hero --- */
-  .mkt-wrap, .exp-wrap { padding-left: 26px; padding-right: 26px; }
-  .mkt-card, .exp-card {
-    border-radius: var(--v15-radius); padding: 22px 24px;
-    background:
-      radial-gradient(480px 240px at 90% -20%, rgba(59,130,246,.16), transparent 65%),
-      linear-gradient(165deg, rgba(30,45,80,.84), rgba(13,21,42,.88) 60%);
-    border: 1px solid var(--v15-line);
-  }
-  .mkt-card::before, .exp-card::before { height: 4px; }
-  .mkt-title, .exp-title { font-size: 21px; }
-  .mkt-facts { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .mkt-facts > div {
-    background: rgba(10,16,32,.52); border: 1px solid var(--v15-tile-line);
-    border-radius: 15px; padding: 12px 14px;
-  }
-  .overlap-row { background: rgba(255,176,32,.07); border: 1px solid rgba(255,176,32,.28); border-radius: 15px; padding: 12px 14px; }
-  .exp-rows { gap: 10px; }
-  .exp-row { border-radius: 17px; padding: 14px 17px; background: rgba(10,16,32,.58); }
-  .exp-min {
-    background: rgba(59,130,246,.14); border: 1px solid rgba(125,211,252,.30);
-    border-radius: 999px; padding: 5px 12px; min-width: 0; text-align: center;
-  }
-  .exp-verdict { font-size: 24px; }
-
-  /* --- Floating bottom nav --- */
-  .bottom-nav {
-    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    max-width: 720px; margin: 0 auto; border-radius: 24px;
-    border: 1px solid var(--v15-line); padding: 7px 6px;
-    background: rgba(11,17,34,.94);
-    box-shadow: 0 18px 42px rgba(2,6,18,.55), inset 0 1px 0 rgba(255,255,255,.08);
-  }
-  .bottom-nav button { border-radius: 17px; padding: 8px 2px 6px; }
-  .bottom-nav button.active {
-    background: linear-gradient(160deg, rgba(0,214,143,.24), rgba(0,214,143,.08));
-    box-shadow: inset 0 0 0 1px rgba(0,214,143,.45), 0 0 16px rgba(0,214,143,.28);
-  }
-  body { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
-
-  /* --- Light theme keeps the same stage, readable --- */
-  html[data-theme="light"] .topbar { background: rgba(255,255,255,.92); }
-  html[data-theme="light"] .home-head h1 { background: linear-gradient(92deg, #0d1b33 15%, #0284c7 58%, #00996a); -webkit-background-clip: text; background-clip: text; }
-  html[data-theme="light"] .quick-chip, html[data-theme="light"] .hero-score, html[data-theme="light"] .hero-count {
-    background: linear-gradient(160deg, #ffffff, #eef3fb); border-color: rgba(30,58,120,.20);
-  }
-  html[data-theme="light"] .hero-card, html[data-theme="light"] .mkt-card, html[data-theme="light"] .exp-card {
-    background: linear-gradient(165deg, #ffffff, #eef3fb 60%); border-color: rgba(30,58,120,.20);
-  }
-  html[data-theme="light"] .hero-signal .lbl, html[data-theme="light"] .hero-facts > span,
-  html[data-theme="light"] .mkt-facts > div, html[data-theme="light"] .exp-row {
-    background: rgba(255,255,255,.78); border-color: rgba(30,58,120,.18);
-  }
-  html[data-theme="light"] .hero-score .num { background: radial-gradient(circle at 50% 38%, #ffffff, #e8f0fc 70%); }
-  html[data-theme="light"] .hero-count .cd { background: #fff; color: #0d1b33; border-color: rgba(30,58,120,.22); }
-  html[data-theme="light"] .bottom-nav { background: rgba(255,255,255,.96); border-color: rgba(30,58,120,.20); }
-
-  /* --- Phone layout (Master's main screen) --- */
-  @media (max-width: 980px) {
-    .hero-top { grid-template-columns: 1fr 1fr; }
-    .hero-signal { grid-column: 1 / -1; text-align: center; padding-top: 2px; }
-    .hero-signal .lbl { justify-content: center; }
-    .signal-lamp { width: 100%; justify-content: center; }
-    .hero-sub { text-align: center; }
-    .mkt-facts { grid-template-columns: 1fr; }
-    .quick-row { grid-template-columns: 1fr 1fr; }
-  }
-  @media (max-width: 700px) {
-    /* Low-end phones: no aurora animation, no heavy blur */
-    body::before { animation: none; }
-    .topbar, .hero-card, .mkt-card, .exp-card, .bottom-nav {
-      -webkit-backdrop-filter: none; backdrop-filter: none;
-    }
-    .topbar { padding: 10px 14px; gap: 8px; }
-    .logo { font-size: 22px; padding-left: 42px; }
-    .logo::before { width: 33px; height: 33px; font-size: 17px; border-radius: 11px; }
-    .badge-live { padding: 4px 10px; }
-    .icon-btn { padding: 7px 11px; font-size: 13px; }
-    .clock { margin-left: auto; }
-    .clock .time { font-size: 19px; }
-    .market-status { font-size: 12.5px; padding: 6px 12px; }
-    .home-head { padding: 16px 14px 0; }
-    .home-head p { font-size: 13.5px; }
-    .quick-row { gap: 9px; margin-top: 13px; }
-    .quick-chip { padding: 12px; border-radius: 16px; font-size: 14px; }
-    .quick-chip .qic { width: 34px; height: 34px; font-size: 17px; border-radius: 11px; }
-    .hero, .mkt-wrap, .exp-wrap { padding-left: 14px; padding-right: 14px; }
-    .hero { padding-top: 14px; }
-    .hero-card, .mkt-card, .exp-card { padding: 18px 16px; border-radius: 22px; }
-    .hero-top { gap: 12px; }
-    .hero-score .num { width: 88px; height: 88px; font-size: 36px; }
-    .hero-count .cd { font-size: 34px; padding: 7px 12px; }
-    .hero-score, .hero-count { padding: 14px 12px; border-radius: 19px; }
-    .hero-facts { grid-template-columns: 1fr 1fr; }
-    .hero-facts > span { padding: 9px 11px; font-size: 12.5px; }
-    .best-market { font-size: 16.5px; }
-    .exp-verdict { font-size: 20px; }
-    .bottom-nav { left: 8px; right: 8px; border-radius: 21px; }
-  }
-  @media (max-width: 380px) {
-    .hero-facts { grid-template-columns: 1fr; }
-    .quick-chip small { display: none; }
-    .hero-count .btn { font-size: 12px !important; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .home-head { animation: none; }
-  }
-
-  /* ============================================================
-     v16 UNIQUE — Master's Quotex terminal. Design + discipline
-     panel only; every existing ID/feature/JS hook unchanged.
-     Quotex binary only. No SL/TP. No accuracy guarantee.
-     ============================================================ */
-  :root{--v16-a:#00e5a0;--v16-b:#38bdf8;--v16-c:#a78bfa;--v16-gold:#ffcf5c}
-  body{background:
-    radial-gradient(900px 480px at 8% -10%,rgba(0,229,160,.14),transparent 60%),
-    radial-gradient(900px 520px at 96% -8%,rgba(167,139,250,.15),transparent 60%),
-    radial-gradient(700px 420px at 50% 108%,rgba(56,189,248,.10),transparent 65%),
-    linear-gradient(180deg,#0c1428,#070d1d 360px)}
-  .logo{background:linear-gradient(92deg,#fff,#7dd3fc 55%,var(--v16-a));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  .logo span{-webkit-text-fill-color:var(--v16-a)}
-  .home-head h1{background:linear-gradient(92deg,#fff 10%,#7dd3fc 48%,var(--v16-a) 78%,var(--v16-gold));-webkit-background-clip:text;background-clip:text}
-  .hero-card{border-radius:30px}
-  .hero-card::before{background:linear-gradient(90deg,var(--v16-a),var(--v16-b),var(--v16-c),var(--v16-gold))}
-  .quick-chip{border-radius:20px}
-  .quick-chip:hover{transform:translateY(-2px)}
-  .v16-wrap{padding:14px 26px 2px;max-width:1460px;margin:0 auto}
-  .v16-panel{position:relative;overflow:hidden;border-radius:26px;padding:20px 22px;
-    background:linear-gradient(160deg,rgba(24,38,72,.88),rgba(10,17,36,.92) 62%);
-    border:1px solid rgba(125,211,252,.28);box-shadow:var(--shadow)}
-  .v16-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
-    background:linear-gradient(90deg,var(--v16-gold),var(--v16-a),var(--v16-b),var(--v16-c))}
-  .v16-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  .v16-head h2{font-size:21px;font-weight:900}
-  .v16-session{margin-left:auto;font-size:13px;font-weight:800;padding:7px 13px;border-radius:999px;
-    background:rgba(0,229,160,.12);color:var(--v16-a);border:1px solid rgba(0,229,160,.45)}
-  .v16-sub{color:var(--muted);font-size:13.5px;margin-top:6px;line-height:1.65}
-  .v16-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:15px}
-  .v16-rule{display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border-radius:17px;cursor:pointer;
-    background:rgba(7,13,29,.55);border:1px solid rgba(140,170,255,.20);font-size:14px;font-weight:700;line-height:1.45}
-  .v16-rule small{display:block;color:var(--muted);font-weight:600;font-size:12px;margin-top:2px}
-  .v16-rule input{width:20px;height:20px;flex:none;accent-color:#00d68f;margin-top:1px}
-  .v16-rule.done{border-color:rgba(0,229,160,.65);background:rgba(0,229,160,.10)}
-  .v16-verdict{margin-top:14px;padding:13px 16px;border-radius:16px;font-weight:900;text-align:center;
-    background:rgba(255,176,32,.10);border:1px solid rgba(255,176,32,.45);color:var(--v16-gold)}
-  .v16-verdict.ready{background:rgba(0,229,160,.12);border-color:rgba(0,229,160,.6);color:var(--v16-a)}
-  html[data-theme="light"] .v16-panel{background:linear-gradient(160deg,#fff,#eef3fb);border-color:rgba(30,58,120,.22)}
-  html[data-theme="light"] .v16-rule{background:rgba(255,255,255,.8);border-color:rgba(30,58,120,.18)}
-  @media(max-width:700px){.v16-wrap{padding:12px 14px 0}.v16-panel{padding:17px 15px;border-radius:22px}
-    .v16-session{margin-left:0}.v16-grid{grid-template-columns:1fr 1fr;gap:8px}
-    .v16-rule{padding:11px;font-size:13px}}
-  @media(max-width:420px){.v16-grid{grid-template-columns:1fr}}
-
-  /* v17: modern SVG icons, less text, auto signal center */
-  .tp-ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-  .quick-chip .qic .tp-ic{width:20px;height:20px}
-  .bottom-nav button .ic{display:flex;justify-content:center}
-  .bottom-nav .tp-ic{width:23px;height:23px}
-  .icon-btn{display:inline-flex;align-items:center;gap:7px}
-  .icon-btn .tp-ic{width:17px;height:17px}
-  /* less explanation */
-  .home-head p,.hero-note,.v16-sub,.mkt-note,.exp-sub,.quick-chip small,.v16-rule small,.hero-count>div[style]{display:none!important}
-  .home-head{padding-bottom:2px}.v16-panel{padding:15px 18px}.v16-grid{margin-top:10px}
-  .v17-wrap{padding:12px 26px 0;max-width:1460px;margin:0 auto}
-  .v17-grid{display:grid;grid-template-columns:1.2fr 1.4fr 1fr;gap:12px}
-  .v17-card{border-radius:22px;padding:17px 19px;border:1px solid rgba(125,211,252,.28);
-    background:linear-gradient(160deg,rgba(24,38,72,.92),rgba(10,17,36,.94));box-shadow:var(--shadow-sm)}
-  .v17-card .lab{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
-  .v17-card .lab .tp-ic{width:18px;height:18px;color:#38bdf8}
-  .v17-big{font-size:34px;font-weight:900;line-height:1.15;margin-top:7px}
-  .v17-big.buy{color:var(--green);text-shadow:0 0 22px rgba(0,214,143,.65)}
-  .v17-big.sell{color:var(--red);text-shadow:0 0 22px rgba(255,69,101,.65)}
-  .v17-big.wait{color:var(--gold);font-size:25px}
-  .v17-sub{font-size:14px;font-weight:800;color:#d7e0f2;margin-top:4px;line-height:1.5}
-  .v17-card.hot-buy{border-color:rgba(0,214,143,.8);box-shadow:0 0 30px rgba(0,214,143,.4)}
-  .v17-card.hot-sell{border-color:rgba(255,69,101,.8);box-shadow:0 0 30px rgba(255,69,101,.4)}
-  .v17-card.hot-advance{border-color:rgba(255,176,32,.85);box-shadow:0 0 30px rgba(255,176,32,.45)}
-  html[data-theme="light"] .v17-card{background:linear-gradient(160deg,#fff,#eef3fb)}
-  html[data-theme="light"] .v17-sub{color:#33456b}
-  @media(max-width:900px){.v17-grid{grid-template-columns:1fr}}
-  @media(max-width:700px){.v17-wrap{padding:10px 14px 0}.v17-big{font-size:30px}}
-
-  /* v18: Time Machine + only the main things, less explanation */
-  .mkt-facts,.mkt-note,.hint,.section summary small,.best-market small{display:none!important}
-  .tm-wrap{padding:12px 26px 0;max-width:1460px;margin:0 auto}
-  .tm-card{border-radius:22px;padding:16px 19px;border:1px solid rgba(255,176,32,.4);
-    background:linear-gradient(160deg,rgba(48,36,10,.55),rgba(10,17,36,.94));box-shadow:var(--shadow-sm)}
-  .tm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;font-weight:900}
-  .tm-badge{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--gold);
-    border:1px solid rgba(255,176,32,.55);border-radius:999px;padding:3px 10px}
-  .tm-controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px;align-items:end}
-  .tm-controls label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:900;
-    letter-spacing:1px;color:var(--muted);text-transform:uppercase}
-  .tm-controls select,.tm-controls input{background:var(--inset);color:var(--text);
-    border:1px solid var(--border2);border-radius:11px;padding:9px 11px;font-size:15px;font-weight:800;min-width:92px}
-  .tm-run{background:linear-gradient(135deg,#ffb020,#ff7a18);color:#1a1205;border:0;border-radius:12px;
-    padding:11px 20px;font-size:15px;font-weight:900;cursor:pointer}
-  .tm-out{margin-top:13px;font-size:14.5px;font-weight:700;line-height:1.6}
-  .tm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
-  .tm-cell{background:rgba(7,13,29,.55);border:1px solid rgba(140,170,255,.2);border-radius:15px;padding:11px 13px;text-align:center}
-  .tm-cell .v{font-size:21px;font-weight:900}
-  .tm-cell .k{font-size:11.5px;font-weight:800;color:var(--muted);margin-top:2px}
-  .tm-verdict{margin-top:11px;padding:11px 15px;border-radius:14px;font-weight:900;text-align:center;
-    background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.45)}
-  html[data-theme="light"] .tm-card{background:linear-gradient(160deg,#fff8ea,#eef3fb)}
-  html[data-theme="light"] .tm-cell{background:rgba(255,255,255,.85)}
-  @media(max-width:900px){.tm-grid{grid-template-columns:1fr 1fr}}
-  @media(max-width:700px){.tm-wrap{padding:10px 14px 0}.tm-controls select,.tm-controls input{min-width:78px}}
-
-  /* v19 Pro polish */
-  .pro-wrap{max-width:1100px;margin:14px auto;padding:0 12px}
-  .pro-card{border:1px solid var(--border,rgba(148,163,184,.25));border-radius:20px;padding:16px;background:var(--card,rgba(15,23,42,.55));backdrop-filter:blur(8px);transition:transform .25s ease,box-shadow .25s ease}
-  .pro-card:hover{transform:translateY(-2px)}
-  .pro-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800}
-  .pro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
-  .pro-cell{border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:10px}
-  .pro-cell span{display:block;font-size:12px;opacity:.75}.pro-cell b{font-size:15px}
-  .pro-note{font-size:12px;opacity:.75}.pro-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .pro-controls button,.pro-controls input{border-radius:12px;padding:9px 12px;border:1px solid rgba(148,163,184,.35);background:transparent;color:inherit;font-weight:700}
-  .pro-skel{height:90px;border-radius:14px;background:linear-gradient(90deg,rgba(148,163,184,.12),rgba(148,163,184,.28),rgba(148,163,184,.12));background-size:200% 100%;animation:proShimmer 1.4s infinite}
-  @keyframes proShimmer{to{background-position:-200% 0}}
-  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1177,17 +24,79 @@
 <symbol id="ic-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v4M8.5 21h7M10 18h4l.7 3H9.3z"/></symbol>
 <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
 <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"/></symbol>
+<symbol id="ic-flame" viewBox="0 0 24 24"><path d="M12 3c1 3-2 4.5-2 7a2 2 0 0 0 4 0c0-1-.5-1.8-.5-1.8S16 10 16 13a4.5 4.5 0 0 1-9 0c0-4 4-6 5-10z"/></symbol>
+<symbol id="ic-candle" viewBox="0 0 24 24"><path d="M7 4v3M7 15v5M17 2v4M17 14v6"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="6" width="5" height="8" rx="1"/></symbol>
+<symbol id="ic-news" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h2a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/></symbol>
+<symbol id="ic-flask" viewBox="0 0 24 24"><path d="M10 3h4M11 3v6l-5.5 9A2 2 0 0 0 7.2 21h9.6a2 2 0 0 0 1.7-3L13 9V3"/><path d="M8.5 15h7"/></symbol>
+<symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/></symbol>
+<symbol id="ic-bot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M8.5 4h7"/><circle cx="9.5" cy="13" r=".8" fill="currentColor"/><circle cx="14.5" cy="13" r=".8" fill="currentColor"/><path d="M9.5 16.5h5"/></symbol>
+<symbol id="ic-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+<symbol id="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+<symbol id="ic-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+<symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
+<symbol id="ic-clipboard" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="M9 11h6M9 15h4"/></symbol>
+<symbol id="ic-warning" viewBox="0 0 24 24"><path d="M12 4L2.8 20h18.4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/></symbol>
+<symbol id="ic-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></symbol>
+<symbol id="ic-feather" viewBox="0 0 24 24"><path d="M19 4c-6 0-12 5-13 13l-1 3 3-1C16 18 20 11 19 4z"/><path d="M5 19C8 14 12 10 17 7"/></symbol>
+<symbol id="ic-shuffle" viewBox="0 0 24 24"><path d="M4 7h4l10 10h2M4 17h4l3-3M13 10l5-3h2"/><path d="M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/></symbol>
+<symbol id="ic-sliders" viewBox="0 0 24 24"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></symbol>
+<symbol id="ic-wave" viewBox="0 0 24 24"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3-3 5-1.5"/><path d="M2 17c2.5-4 5-4 7.5 0s5 4 7.5 0 3-3 5-1.5"/></symbol>
+<symbol id="ic-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></symbol>
+<symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></symbol>
+<symbol id="ic-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3M16.5 6.5l3 3M14 9l2.5 2.5"/></symbol>
+<symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/></symbol>
+<symbol id="ic-money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 8.5c-.7-1-4.8-1.2-4.8 1 0 2.8 5.6 1.4 5.6 4 0 2.4-4.3 2.2-5.3 1"/></symbol>
+<symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3l7 2.5V11c0 5-3 8.5-7 10-4-1.5-7-5-7-10V5.5z"/><path d="M9 12l2 2 4-4.5"/></symbol>
+<symbol id="ic-volume" viewBox="0 0 24 24"><path d="M4 10v4h3.5L13 19V5L7.5 10z"/><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></symbol>
+<symbol id="ic-bell-off" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 10-4.5M18 11v5l1.5 3h-13"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/><path d="M4 4l16 16"/></symbol>
+<symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/></symbol>
+<symbol id="ic-up" viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></symbol>
+<symbol id="ic-down" viewBox="0 0 24 24"><path d="M12 5v13M6 13l6 6 6-6"/></symbol>
+<symbol id="ic-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24"><path d="M4.5 12.5L10 18 19.5 6.5"/></symbol>
+<symbol id="ic-star" viewBox="0 0 24 24"><path d="M12 4l2.3 4.8 5.2.7-3.8 3.6.9 5.2L12 15.8l-4.6 2.5.9-5.2L4.5 9.5l5.2-.7z"/></symbol>
+<symbol id="ic-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></symbol>
+<symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></symbol>
+<symbol id="ic-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="ic-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></symbol>
+<symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+<symbol id="ic-logout" viewBox="0 0 24 24"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M10 8l-4 4 4 4M6 12h11"/></symbol>
 </defs></svg>
+<script>window.tpIcon=function(n){return '<svg class="tp-ic" aria-hidden="true"><use href="#ic-'+n+'"/></svg>';};
+window.tpDot=function(c){return '<span class="tp-dot" style="background:'+c+'"></span>';};</script>
+<div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div id="authCard">
+    <div class="auth-logo"><svg class="tp-ic" aria-hidden="true"><use href="#ic-activity"/></svg></div>
+    <h1 id="authTitle">Trade<span>Pulse</span></h1>
+    <p class="auth-sub">লগইন করুন — আপনার ইমেইল আর লাইসেন্স কী দিন।<br>কী ছাড়া অ্যাপ খুলবে না।</p>
+    <form id="authForm" novalidate>
+      <div class="auth-field">
+        <label for="authEmail"><svg class="tp-ic" aria-hidden="true"><use href="#ic-mail"/></svg> ইমেইল</label>
+        <input type="email" id="authEmail" placeholder="name@example.com" autocomplete="email" inputmode="email" required>
+      </div>
+      <div class="auth-field">
+        <label for="authKey"><svg class="tp-ic" aria-hidden="true"><use href="#ic-key"/></svg> লাইসেন্স কী</label>
+        <input type="password" id="authKey" placeholder="আপনার লাইসেন্স কী বসান" autocomplete="off" required>
+      </div>
+      <div id="authError" role="alert"></div>
+      <button type="submit" id="authBtn"><svg class="tp-ic" aria-hidden="true"><use href="#ic-lock"/></svg><span>লগইন করুন</span></button>
+    </form>
+    <p class="auth-note">লাইসেন্স কী শুধু অ্যাপের মালিকের কাছে থাকে — যাকে দেওয়া হবে, শুধু সেই ঢুকতে পারবে। একবার লগইন হলে এই ডিভাইসে মনে থাকবে।</p>
+    <p class="auth-credit">Made by Nayon Ahamed · NayonCodeX</p>
+  </div>
+</div>
+<script src="auth.js"></script>
 <div class="topbar">
   <div class="logo">Trade<span>Pulse</span><small>QUOTEX BINARY ANALYZER</small></div>
   <span class="badge-live">LIVE</span>
   <button class="icon-btn" id="soundBtn" title="সাউন্ড অন/অফ" onclick="toggleSound()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-bell"/></svg><span>সাউন্ড অন</span></button>
   <button class="icon-btn" id="themeBtn" title="ডার্ক/লাইট থিম" onclick="toggleTheme()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-sun"/></svg><span>লাইট থিম</span></button>
+  <button class="icon-btn" id="authChip" style="display:none" title="লগআউট" onclick="tpLogout()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-user"/></svg><span class="auth-email" id="authChipEmail"></span><svg class="tp-ic" aria-hidden="true"><use href="#ic-logout"/></svg></button>
   <div class="clock"><div class="time" id="clock">--:--:--</div><div class="date" id="dateline">ঢাকা, বাংলাদেশ</div></div>
   <div class="market-status open" id="mktStatus">● FOREX খোলা</div>
 </div>
 
-<div id="alertBanner"><div class="inner"><span>🔔</span><span id="alertText"></span><button class="x" onclick="hideAlert()">✕</button></div></div>
+<div id="alertBanner"><div class="inner"><span><svg class="tp-ic" aria-hidden="true"><use href="#ic-bell"/></svg></span><span id="alertText"></span><button class="x" onclick="hideAlert()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-x"/></svg></button></div></div>
 <div class="tab-page active" id="tab-home" data-tab="home">
 <!-- v15 home head: greeting + quick navigation (no feature logic) -->
 <div class="home-head">
@@ -1209,15 +118,51 @@
   <section class="v17-card" id="v17AdvanceCard"><div class="lab"><svg class="tp-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> আগাম সুযোগ</div>
     <div class="v17-big wait" id="v17Advance">--:--</div><div class="v17-sub" id="v17AdvanceSub">পরের মূল্যায়ন পর্যন্ত</div></section>
 </div></div>
+<!-- v20 Bot signal: auto-scan best pair, BUY/SELL + confidence + countdown.
+     Signal only — no auto-trading, no Quotex login, no guarantee. -->
+<div class="bot-wrap"><section class="bot-card" id="botCard" aria-label="বট সিগন্যাল">
+  <div class="bot-head"><span><svg class="tp-ic" aria-hidden="true"><use href="#ic-bot"/></svg> বট সিগন্যাল — অটো স্ক্যান</span><span class="bot-status off" id="botStatus"><span class="tp-dot" style="background:#93a2c0"></span> বট বন্ধ</span></div>
+  <div class="bot-main">
+    <div>
+      <div class="bot-pair" id="botPair">বট চালু করলেই অটো স্ক্যান শুরু হবে</div>
+      <div class="bot-big wait" id="botBig"><svg class="tp-ic" aria-hidden="true"><use href="#ic-pause"/></svg> অপেক্ষা</div>
+      <div class="bot-meta" id="botMeta">সেরা পেয়ার · BUY/SELL · কাউন্টডাউন এখানেই আসবে</div>
+    </div>
+    <div>
+      <div class="bot-count" id="botCountdown"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clock"/></svg> পরের ক্যান্ডেল শেষ হতে --:--</div>
+      <div class="bot-next" id="botNextScan"></div>
+    </div>
+  </div>
+  <div class="bot-conf"><span id="botConf">কনফিডেন্স —</span>
+    <div class="bot-bar"><i id="botConfBar"></i></div>
+  </div>
+  <div class="bot-controls">
+    <button type="button" class="bot-go" id="botToggle" onclick="toggleBot()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-play"/></svg> বট চালু করো</button>
+    <button type="button" onclick="botScanNow()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-search"/></svg> এখনই স্ক্যান</button>
+    <label>সর্বনিম্ন স্কোর <select id="botMinScore" onchange="botSettingsChanged()">
+      <option value="65">৬৫</option><option value="70">৭০</option>
+      <option value="75">৭৫</option><option value="80">৮০</option></select></label>
+    <label>অটো স্ক্যান <select id="botInterval" onchange="botSettingsChanged()">
+      <option value="30">৩০ সেকেন্ড</option><option value="60" selected>১ মিনিট</option>
+      <option value="120">২ মিনিট</option><option value="300">৫ মিনিট</option></select></label>
+    <label>Expiry <select id="botExpiry" onchange="botSettingsChanged()">
+      <option value="auto" selected>অটো</option><option value="1">১ মিনিট</option>
+      <option value="2">২ মিনিট</option><option value="3">৩ মিনিট</option>
+      <option value="4">৪ মিনিট</option><option value="5">৫ মিনিট</option></select></label>
+  </div>
+  <div class="bot-top" id="botTop" aria-live="polite"></div>
+  <div class="bot-log" id="botLog" aria-live="polite"></div>
+  <div class="bot-note">বট শুধু সিগন্যাল দেয় — Quotex-এ লগইন করে না, নিজে ট্রেডও করে না। ট্রেড তোমার নিজের সিদ্ধান্তে, ছোট stake-এ। কোনো সিগন্যালই গ্যারান্টি না।</div>
+</section></div>
 <!-- v19 Pro: advanced analysis + backtest + notifications. Real data only. -->
 <div class="pro-wrap"><section class="pro-card" id="proPanel" aria-label="Pro অ্যানালাইসিস">
-  <div class="pro-head"><span>📊 Pro অ্যানালাইসিস</span><span class="pro-note" id="proUpdated"></span></div>
+  <div class="pro-head"><span><svg class="tp-ic" aria-hidden="true"><use href="#ic-chart"/></svg> Pro অ্যানালাইসিস</span><span class="pro-note" id="proUpdated"></span></div>
   <div class="pro-grid" id="proGrid"><div class="pro-skel" aria-hidden="true"></div></div>
   <div class="pro-controls">
     <label>Payout % <input id="proPayout" type="number" min="1" max="100" value="80" style="width:70px"></label>
-    <button type="button" onclick="runProBacktest()">▶ Pro ব্যাকটেস্ট</button>
-    <button type="button" onclick="exportProCSV()">⬇ CSV রিপোর্ট</button>
-    <button type="button" id="proNotifBtn" onclick="toggleProNotif()">🔕 নোটিফিকেশন অফ</button>
+    <button type="button" onclick="runProBacktest()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-play"/></svg> Pro ব্যাকটেস্ট</button>
+    <button type="button" onclick="exportProCSV()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-down"/></svg> CSV রিপোর্ট</button>
+    <button type="button" id="proNotifBtn" onclick="toggleProNotif()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-bell-off"/></svg> নোটিফিকেশন অফ</button>
     <button type="button" onclick="toggleProPanel('tm')">Time Machine দেখাও/লুকাও</button>
     <button type="button" onclick="toggleProPanel('checklist')">চেকলিস্ট দেখাও/লুকাও</button>
   </div>
@@ -1232,7 +177,7 @@
     <label>Stake $<input id="tmStake" type="number" min="1" step="1" value="1"></label>
     <label>Payout %<input id="tmPayout" type="number" min="1" max="100" step="1" value="80"></label>
     <label>ট্রেড সংখ্যা<select id="tmTrades"><option value="10">১০</option><option value="20" selected>২০</option><option value="50">৫০</option></select></label>
-    <button type="button" class="tm-run" id="tmRun" onclick="runTimeMachine()">▶ সিমুলেশন চালাও</button>
+    <button type="button" class="tm-run" id="tmRun" onclick="runTimeMachine()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-play"/></svg> সিমুলেশন চালাও</button>
   </div>
   <div class="tm-out" id="tmOut">নিজের আগের সিগন্যাল / ব্যাকটেস্ট ডেটা দিয়ে ১০০০ বার সিমুলেশন হবে — ডেটা কম হলে সৎভাবে বলবে, সংখ্যা বানাবে না।</div>
 </section></div>
@@ -1249,18 +194,18 @@
     <label class="v16-rule"><input type="checkbox" data-v16="stake"><span>Stake ব্যালান্সের ছোট অংশ<small>এক ট্রেডে সব টাকা নয়, martingale নয়</small></span></label>
     <label class="v16-rule"><input type="checkbox" data-v16="mind"><span>মন শান্ত, লসের রাগ নেই<small>পরপর হারলে বিরতি — loss guard মানো</small></span></label>
   </div>
-  <div class="v16-verdict" id="v16Verdict">⏸ এখনো সব মেলেনি — অপেক্ষা করো</div>
+  <div class="v16-verdict" id="v16Verdict"><svg class="tp-ic" aria-hidden="true"><use href="#ic-pause"/></svg> এখনো সব মেলেনি — অপেক্ষা করো</div>
 </section></div>
 <!-- Signal hero: the trading view — big signal, quality, countdown, early alert -->
 <div class="hero">
   <div class="hero-card wait" id="heroCard">
     <div class="hero-top">
       <div class="hero-signal">
-        <div class="lbl">🎯 এখনকার সিগন্যাল — <span id="heroPair">EUR/USD</span></div>
+        <div class="lbl"><svg class="tp-ic" aria-hidden="true"><use href="#ic-target"/></svg> এখনকার সিগন্যাল — <span id="heroPair">EUR/USD</span></div>
         <div class="hero-big wait" id="heroBig">লোড হচ্ছে…</div>
         <div class="signal-lamp" aria-hidden="true"><span class="lamp-dot"></span></div>
         <div class="hero-sub" id="heroSub"></div>
-        <div class="hero-exp" id="heroExp" style="display:none">⏱️ এক্সপায়ারি: <span id="heroExpVal">—</span></div>
+        <div class="hero-exp" id="heroExp" style="display:none"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clock"/></svg> এক্সপায়ারি: <span id="heroExpVal">—</span></div>
       </div>
       <div class="hero-score">
         <div class="num low" id="heroQuality">—</div>
@@ -1269,24 +214,24 @@
       <div class="hero-count">
         <div class="cd" id="heroCountdown">--:--</div>
         <div class="cap">পরের মূল্যায়ন পর্যন্ত<br><span id="heroTfNote">১ মিনিটের ক্যান্ডেল</span></div>
-        <button class="btn" id="earlyAlertBtn" onclick="toggleEarlyAlert()" style="margin-top:8px;padding:8px 14px;font-size:13px">⏰ আগাম অ্যালার্ট: চালু</button>
-        <button class="btn" id="voiceBtn" onclick="toggleVoice()" style="margin-top:8px;padding:8px 14px;font-size:13px">🔊 ভয়েস অ্যালার্ট: বন্ধ</button>
-        <button class="btn" id="oneMinBtn" onclick="toggleOneMinMode()" style="margin-top:8px;padding:8px 14px;font-size:13px">⏱️ ১ মিনিট মোড: বন্ধ</button>
-        <button class="btn" id="copySignalBtn" onclick="copySignal()" disabled style="margin-top:8px;padding:8px 14px;font-size:13px">📋 সিগন্যাল এলে কপি করা যাবে</button>
+        <button class="btn" id="earlyAlertBtn" onclick="toggleEarlyAlert()" style="margin-top:8px;padding:8px 14px;font-size:13px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clock"/></svg> আগাম অ্যালার্ট: চালু</button>
+        <button class="btn" id="voiceBtn" onclick="toggleVoice()" style="margin-top:8px;padding:8px 14px;font-size:13px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-volume"/></svg> ভয়েস অ্যালার্ট: বন্ধ</button>
+        <button class="btn" id="oneMinBtn" onclick="toggleOneMinMode()" style="margin-top:8px;padding:8px 14px;font-size:13px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clock"/></svg> ১ মিনিট মোড: বন্ধ</button>
+        <button class="btn" id="copySignalBtn" onclick="copySignal()" disabled style="margin-top:8px;padding:8px 14px;font-size:13px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clipboard"/></svg> সিগন্যাল এলে কপি করা যাবে</button>
         <div style="font-size:11.5px;color:#93a2c0;margin-top:7px;line-height:1.55">১ মিনিট মোড চালু করলে ফিল্টার কড়া হবে — শুধু সেরা candle-এ আলো জ্বলবে, বাকিগুলো ছেড়ে দিতে বলবে।</div>
         <div style="font-size:11.5px;color:#93a2c0;margin-top:7px;line-height:1.55">ভয়েস চালু থাকলে শক্তিশালী সিগন্যাল বাংলায় বলে দেবে — পেজটা খোলা রাখতে হবে।</div>
       </div>
     </div>
-    <div class="best-market none" id="bestMarketBar">⏸ এখন কোনো মার্কেট ভালো না — অপেক্ষা করো।<small>সিগন্যাল এলে এখানে বলা হবে কোন মার্কেটটা এখন সবচেয়ে ভালো — নাম আর OTC/Real Marketসহ। স্ক্যানার আর এখনকার সিগন্যাল মিলিয়ে ঠিক হয়; ভালো না হলে সৎভাবে অপেক্ষা করতে বলবে।</small></div>
+    <div class="best-market none" id="bestMarketBar"><svg class="tp-ic" aria-hidden="true"><use href="#ic-pause"/></svg> এখন কোনো মার্কেট ভালো না — অপেক্ষা করো।<small>সিগন্যাল এলে এখানে বলা হবে কোন মার্কেটটা এখন সবচেয়ে ভালো — নাম আর OTC/Real Marketসহ। স্ক্যানার আর এখনকার সিগন্যাল মিলিয়ে ঠিক হয়; ভালো না হলে সৎভাবে অপেক্ষা করতে বলবে।</small></div>
     <div class="onemin-status skip" id="oneMinStatus" style="display:none"></div>
     <div class="hero-facts">
-      <span>📈 মার্কেট: <b id="heroRegime">—</b></span>
-      <span>🕯️ প্যাটার্ন: <b id="heroPattern">—</b></span>
-      <span>📰 নিউজ: <b id="heroNews">—</b></span>
-      <span>🚧 Breakout: <b id="heroBreakout">—</b></span>
-      <span>💧 Liquidity sweep: <b id="heroSweep">—</b></span>
-      <span>🪶 Wick/body: <b id="heroWick">—</b></span>
-      <span>⚠️ রিস্ক স্কোর: <b id="heroRisk">—</b></span>
+      <span><svg class="tp-ic" aria-hidden="true"><use href="#ic-chart"/></svg> মার্কেট: <b id="heroRegime">—</b></span>
+      <span><svg class="tp-ic" aria-hidden="true"><use href="#ic-candle"/></svg> প্যাটার্ন: <b id="heroPattern">—</b></span>
+      <span><svg class="tp-ic" aria-hidden="true"><use href="#ic-news"/></svg> নিউজ: <b id="heroNews">—</b></span>
+      <span><svg class="tp-ic" aria-hidden="true"><use href="#ic-warning"/></svg> Breakout: <b id="heroBreakout">—</b></span>
+      <span><svg class="tp-ic" aria-hidden="true"><use href="#ic-drop"/></svg> Liquidity sweep: <b id="heroSweep">—</b></span>
+      <span><svg class="tp-ic" aria-hidden="true"><use href="#ic-feather"/></svg> Wick/body: <b id="heroWick">—</b></span>
+      <span><svg class="tp-ic" aria-hidden="true"><use href="#ic-warning"/></svg> রিস্ক স্কোর: <b id="heroRisk">—</b></span>
     </div>
     <div class="hero-warn" id="heroNewsWarn"></div>
     <div class="hero-note" id="heroNote">ক্যান্ডেল শেষের ১৫ সেকেন্ড আগে আগাম সিগন্যাল আসবে — সাউন্ডসহ। স্কোর ৬৫-এর নিচে গেলে সিগন্যাল লুকানো থাকে।</div>
@@ -1296,25 +241,25 @@
 <div class="mkt-wrap">
   <div class="mkt-card">
     <div class="mkt-head">
-      <div class="mkt-title">🕐 Real Market নাকি OTC?</div>
+      <div class="mkt-title"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clock"/></svg> Real Market নাকি OTC?</div>
       <span class="mkt-badge otc" id="mktBadge">হিসাব হচ্ছে…</span>
       <span class="mkt-countdown" id="mktCountdown"></span>
     </div>
     <div class="mkt-facts">
-      <div>📈 <b>Forex real market:</b> সোমবার ভোর ~৩টা থেকে শনিবার ভোর ~৩টা পর্যন্ত খোলা (ঢাকা সময়) — এই সময় পেয়ারের দাম আসল মার্কেট থেকে আসে।</div>
-      <div>🟠 <b>শনিবার–রবিবার:</b> forex-এ শুধু OTC — দাম Quotex নিজে বানায়, আসল মার্কেট বন্ধ থাকে।</div>
+      <div><svg class="tp-ic" aria-hidden="true"><use href="#ic-chart"/></svg> <b>Forex real market:</b> সোমবার ভোর ~৩টা থেকে শনিবার ভোর ~৩টা পর্যন্ত খোলা (ঢাকা সময়) — এই সময় পেয়ারের দাম আসল মার্কেট থেকে আসে।</div>
+      <div><span class="tp-dot" style="background:#ffb020"></span> <b>শনিবার–রবিবার:</b> forex-এ শুধু OTC — দাম Quotex নিজে বানায়, আসল মার্কেট বন্ধ থাকে।</div>
       <div>₿ <b>Crypto (BTC/ETH):</b> exchange ২৪/৭ খোলা, কিন্তু Quotex সপ্তাহান্তে অনেক সময় OTC দেখায় — পেয়ারের নামে "OTC" লেখা থাকলেই বুঝবে OTC; footprint শুধু real market-এ কাজে লাগে।</div>
-      <div>🔥 <b>সেরা volatility সময়:</b> London + New York overlap — ঢাকার সন্ধ্যা ~৭টা থেকে রাত ~১১টা, এই সময় দাম সবচেয়ে বেশি নড়ে।</div>
+      <div><svg class="tp-ic" aria-hidden="true"><use href="#ic-flame"/></svg> <b>সেরা volatility সময়:</b> London + New York overlap — ঢাকার সন্ধ্যা ~৭টা থেকে রাত ~১১টা, এই সময় দাম সবচেয়ে বেশি নড়ে।</div>
     </div>
     <div class="mkt-note">সময়গুলো আনুমানিক (~) — DST/broker অনুযায়ী ~১ ঘণ্টা এদিক-ওদিক হতে পারে। Quotex-এ পেয়ারের নাম দেখে নিশ্চিত হও: নামে "OTC" থাকলে OTC, না থাকলে real market।</div>
-    <div class="overlap-row"><span id="overlapInfo">🔥 সেরা সময় (London+New York overlap) হিসাব হচ্ছে…</span><button class="btn" id="overlapAlertBtn" onclick="toggleOverlapAlert()" style="padding:7px 14px;font-size:13px;margin-left:auto">🔔 Overlap অ্যালার্ট: চালু</button></div>
+    <div class="overlap-row"><span id="overlapInfo"><svg class="tp-ic" aria-hidden="true"><use href="#ic-flame"/></svg> সেরা সময় (London+New York overlap) হিসাব হচ্ছে…</span><button class="btn" id="overlapAlertBtn" onclick="toggleOverlapAlert()" style="padding:7px 14px;font-size:13px;margin-left:auto"><svg class="tp-ic" aria-hidden="true"><use href="#ic-bell"/></svg> Overlap অ্যালার্ট: চালু</button></div>
   </div>
 </div>
 <!-- Expiry-direction verdicts: plain per-expiry direction rows -->
 <div class="exp-wrap">
   <div class="exp-card">
     <div class="exp-head">
-      <div class="exp-title">⏱️ কোন Expiry-তে কোন দিকে — <span id="expPair">EUR/USD</span></div>
+      <div class="exp-title"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clock"/></svg> কোন Expiry-তে কোন দিকে — <span id="expPair">EUR/USD</span></div>
       <div class="exp-sub">প্রতি expiry-র জন্য আলাদা রায় — ছোট expiry ১মি ক্যান্ডেলের মোমেন্টাম, বড় expiry ৫মি trend ও সাপোর্ট/রেজিস্ট্যান্স দেখে। জোর কম হলে "অপেক্ষা" আসবে, জোর করে দিক দেওয়া হয় না।</div>
     </div>
     <div class="exp-rows" id="expRows"></div>
@@ -1330,7 +275,7 @@
 <div class="layout">
   <!-- Left: OTC pairs only (Quotex) -->
   <div class="panel panel-pairs">
-    <h3>🔥 Quotex OTC — মূল ফোকাস</h3>
+    <h3><svg class="tp-ic" aria-hidden="true"><use href="#ic-flame"/></svg> Quotex OTC — মূল ফোকাস</h3>
     <div id="otcList"><div class="note">OTC ডেটার জন্য নিচের সেটিংসে otcharts.com থেকে ফ্রি key বসাও।</div></div>
     <div class="key-cta" id="otcKeyCta" style="display:none"></div>
     <div class="note" id="otcEstNote" style="display:none;margin-top:10px"></div>
@@ -1348,13 +293,13 @@
     <div id="customChartWrap" style="display:none">
       <div id="lwChart" style="width:100%;height:320px"></div>
       <canvas id="chart" width="900" height="300" style="display:none"></canvas>
-      <div class="note" id="lwNote">📊 Lightweight Charts (TradingView open-source) — নিজের ক্যান্ডেল ডেটা দিয়ে আঁকা।</div>
+      <div class="note" id="lwNote"><svg class="tp-ic" aria-hidden="true"><use href="#ic-chart"/></svg> Lightweight Charts (TradingView open-source) — নিজের ক্যান্ডেল ডেটা দিয়ে আঁকা।</div>
       <div style="font-size:12px;color:#93a2c0;margin-top:6px">OTC ক্যান্ডেল (OTCharts) — এই চার্টেই ইঞ্জিন অ্যানালাইসিস করে</div>
     </div>
-    <div class="pattern-chip" id="patternChip">🕯️ প্যাটার্ন: ডেটা আসছে…</div>
-    <div class="pattern-card" id="patternCard"><div class="pattern-empty">🕯️ এখন স্পষ্ট প্যাটার্ন নেই — প্যাটার্ন এলে ছবিসহ এখানে দেখা যাবে।</div></div>
+    <div class="pattern-chip" id="patternChip"><svg class="tp-ic" aria-hidden="true"><use href="#ic-candle"/></svg> প্যাটার্ন: ডেটা আসছে…</div>
+    <div class="pattern-card" id="patternCard"><div class="pattern-empty"><svg class="tp-ic" aria-hidden="true"><use href="#ic-candle"/></svg> এখন স্পষ্ট প্যাটার্ন নেই — প্যাটার্ন এলে ছবিসহ এখানে দেখা যাবে।</div></div>
     <div class="conf" id="confPanel">
-      <h3 style="margin-top:16px">🔀 মাল্টি-টাইমফ্রেম কনফ্লুয়েন্স</h3>
+      <h3 style="margin-top:16px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-shuffle"/></svg> মাল্টি-টাইমফ্রেম কনফ্লুয়েন্স</h3>
       <div class="conf-verdict wait" id="confVerdict">হিসাব হচ্ছে…</div>
       <div id="confRows"></div>
       <div class="note" style="margin-top:8px">১মি/৫মি/১৫মি-কে বেশি গুরুত্ব দেওয়া হয় (বাইনারি ট্রেডের জন্য)। ১ঘণ্টা সবচেয়ে কম গুরুত্ব পায়।</div>
@@ -1365,20 +310,20 @@
 
   <!-- Right: signal details -->
   <div class="panel panel-signal">
-    <h3>🎯 অটো সিগন্যাল — <span id="sigSym">EUR/USD</span></h3>
+    <h3><svg class="tp-ic" aria-hidden="true"><use href="#ic-target"/></svg> অটো সিগন্যাল — <span id="sigSym">EUR/USD</span></h3>
     <div class="signal wait" id="signalBox">
       <div class="big" id="sigBig">লোড হচ্ছে…</div>
       <div class="sub" id="sigSub"></div>
       <div class="conf">কনফিডেন্স: <b id="sigConf">—</b></div>
       <div class="bar"><i id="sigBar" style="width:0%"></i></div>
-      <div class="expiry" id="sigExpiry" style="display:none">⏱️ এক্সপায়ারি: <span id="sigExpiryVal">—</span><small>পরামর্শ মাত্র — গ্যারান্টি না</small></div>
+      <div class="expiry" id="sigExpiry" style="display:none"><svg class="tp-ic" aria-hidden="true"><use href="#ic-clock"/></svg> এক্সপায়ারি: <span id="sigExpiryVal">—</span><small>পরামর্শ মাত্র — গ্যারান্টি না</small></div>
       <div class="conf" style="margin-top:8px" id="sigNote">লাইভ ডেটা আসছে…</div>
     </div>
-    <div class="score-row"><span>🎚️ কমপক্ষে স্কোর:</span><input type="range" id="scoreThreshold" min="50" max="85" step="5" value="65" oninput="setThreshold(this.value)"><b id="scoreThresholdVal">৬৫</b></div>
+    <div class="score-row"><span><svg class="tp-ic" aria-hidden="true"><use href="#ic-sliders"/></svg> কমপক্ষে স্কোর:</span><input type="range" id="scoreThreshold" min="50" max="85" step="5" value="65" oninput="setThreshold(this.value)"><b id="scoreThresholdVal">৬৫</b></div>
     <div class="note" style="margin-top:4px">এই স্কোরের নিচের সিগন্যাল লুকানো থাকে — শুধু ভালো সিগন্যালই দেখায়। কোয়ালিটি স্কোর = ইন্ডিকেটর + প্যাটার্ন + সাপোর্ট/রেজিস্ট্যান্স + ট্রেন্ড + টাইমফ্রেম একমত — সব মিলিয়ে ০–১০০।</div>
     <div class="ind"><span>কোয়ালিটি স্কোর (০–১০০)</span><b id="indQuality">—</b></div>
     <div class="ind"><span>মার্কেট রেজিম</span><b id="indRegime">—</b></div>
-    <div class="ind"><span>⚠️ রিস্ক স্কোর (০–১০০, বেশি = ঝুঁকি বেশি)</span><b id="indRisk">—</b></div>
+    <div class="ind"><span><svg class="tp-ic" aria-hidden="true"><use href="#ic-warning"/></svg> রিস্ক স্কোর (০–১০০, বেশি = ঝুঁকি বেশি)</span><b id="indRisk">—</b></div>
     <div class="note" style="margin-top:4px" id="riskNote">রিস্ক স্কোর = ভোলাটিলিটি + choppy মার্কেট + নিউজ কাছাকাছি + স্কোর কম — সব মিলিয়ে। বেশি রিস্ক হলে ট্রেড বাদ দাও বা stake কমাও।</div>
     <div class="note" style="margin-top:4px">রেজিম: ট্রেন্ড পরিষ্কার থাকলে সিগন্যাল চলে; মার্কেট রেঞ্জিং (choppy) থাকলে সিগন্যাল বন্ধ থাকে।</div>
     <div class="ind"><span>RSI (14)</span><b id="indRsi">—</b></div>
@@ -1403,7 +348,7 @@
 <div class="sections">
 <!-- Real crypto order flow (Binance spot aggTrades) -->
   <details class="section" id="secOrderFlow" open>
-    <summary>🌊 ক্রিপ্টো অর্ডার ফ্লো — আসল অর্ডার ফ্লো <small>— Binance spot-এর আসল buy/sell চাপ, প্রতি মিনিটে delta</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-wave"/></svg> ক্রিপ্টো অর্ডার ফ্লো — আসল অর্ডার ফ্লো <small>— Binance spot-এর আসল buy/sell চাপ, প্রতি মিনিটে delta</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="news-warn">ℹ️ <b>সৎ লেবেল:</b> এটা <b>Binance spot market</b>-এর আসল অর্ডার ফ্লো — crypto pair-এর জন্য বাস্তব buy/sell চাপের গেজ। এটা Quotex-এর নিজের প্রাইস বা অর্ডার না; Quotex OTC-তে এমন ডেটা পাওয়া যায় না। তাই এটা Quotex-এর ফলাফল নিশ্চিতভাবে বলে না — শুধু সাবধান হওয়ার আভাস হিসেবে দেখো।</div>
       <div class="of-tools">
@@ -1444,7 +389,7 @@
         </div>
       </div>
       <div class="of-alert" id="ofDivergence"></div>
-      <h3 style="margin-top:20px">👣 Footprint bars — শেষ ১৫ মিনিট</h3>
+      <h3 style="margin-top:20px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-activity"/></svg> Footprint bars — শেষ ১৫ মিনিট</h3>
       <div class="note">প্রতিটা সারি এক মিনিটের ক্যান্ডেল। সবুজ অংশ buy volume, লাল অংশ sell volume; ডানদিকে ওই মিনিটের delta। সব সময় ঢাকা সময়।</div>
       <div class="of-bars" id="ofBars"><div class="note">ডেটা আসছে…</div></div>
       <div class="of-legend">
@@ -1456,7 +401,7 @@
   </details>
 <!-- Screener -->
   <details class="section" id="secScreener">
-    <summary>🔎 পেয়ার স্ক্রিনার <small>— সব পেয়ার একসাথে স্ক্যান করে শক্তিশালী সিগন্যাল খুঁজে বের করো</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-search"/></svg> পেয়ার স্ক্রিনার <small>— সব পেয়ার একসাথে স্ক্যান করে শক্তিশালী সিগন্যাল খুঁজে বের করো</small><span class="chev">▼</span></summary>
     <div class="body">
       <button class="btn" id="scanBtn" onclick="scanAll()">সব স্ক্যান করো</button>
       <div class="scan-top" id="scanTop"><div class="scan-empty">স্ক্যান চলছে… সেরা ৩টা সিগন্যাল এখানে জ্বলবে।</div></div>
@@ -1467,11 +412,11 @@
   </details>
 <!-- Best pair ranking (live, OTC) -->
   <details class="section" id="secRank">
-    <summary>🏆 সেরা পেয়ার এখন <small>— এই মুহূর্তে সবচেয়ে ভালো স্কোরের OTC পেয়ার</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-trophy"/></svg> সেরা পেয়ার এখন <small>— এই মুহূর্তে সবচেয়ে ভালো স্কোরের OTC পেয়ার</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="note">OTC পেয়ারগুলো কোয়ালিটি স্কোর দিয়ে সাজানো — উপরের পেয়ারে সিগন্যাল সবচেয়ে ভালো। প্রতি মিনিটে নিজে নিজে আপডেট হয়। পেয়ারে ট্যাপ করলে সেটা খুলবে।</div>
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <button class="btn" id="rankBtn" onclick="renderRanking(true)">🔄 এখনই র‍্যাঙ্ক করো</button>
+        <button class="btn" id="rankBtn" onclick="renderRanking(true)"><svg class="tp-ic" aria-hidden="true"><use href="#ic-refresh"/></svg> এখনই র‍্যাঙ্ক করো</button>
         <span id="rankUpd" style="font-size:13px;color:#93a2c0"></span>
       </div>
       <table class="clean"><thead><tr><th>#</th><th>পেয়ার</th><th>সিগন্যাল</th><th>স্কোর</th><th>RSI</th></tr></thead><tbody id="rankBody"><tr><td colspan="5" style="color:#93a2c0">র‍্যাঙ্কিং আসছে…</td></tr></tbody></table>
@@ -1490,12 +435,12 @@
   </details>
 <!-- Currency strength + RSI heatmap -->
   <details class="section" id="secStrength">
-    <summary>💪 কারেন্সি স্ট্রেংথ + RSI হিটম্যাপ <small>— কোন কারেন্সি শক্তিশালী, কোথায় ওভারবট/ওভারসোল্ড</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-bolt"/></svg> কারেন্সি স্ট্রেংথ + RSI হিটম্যাপ <small>— কোন কারেন্সি শক্তিশালী, কোথায় ওভারবট/ওভারসোল্ড</small><span class="chev">▼</span></summary>
     <div class="body">
       <div style="font-size:14px;font-weight:800" id="strengthCallout">কারেন্সি ডেটা আসছে…</div>
       <div id="strengthBars" style="margin-top:12px"></div>
       <div class="note" style="margin-top:8px">স্ট্রেংথ = এই সেশনে পেজ খোলার পর থেকে প্রতিটা কারেন্সির আপেক্ষিক পরিবর্তন (exchangerate-api লাইভ রেট থেকে)। সবচেয়ে শক্তিশালী কারেন্সি দিয়ে পেয়ার খুঁজলে সিগন্যাল ভালো হয়।</div>
-      <h3 style="margin-top:20px">🔥 RSI হিটম্যাপ — ওভারবট / ওভারসোল্ড</h3>
+      <h3 style="margin-top:20px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-flame"/></svg> RSI হিটম্যাপ — ওভারবট / ওভারসোল্ড</h3>
       <table class="clean"><thead><tr><th>পেয়ার</th><th>RSI (14)</th><th>অবস্থা</th></tr></thead><tbody id="heatBody"><tr><td colspan="3" style="color:#93a2c0">RSI ডেটা আসছে…</td></tr></tbody></table>
       <div class="note" style="margin-top:8px">লাল = ওভারবট (RSI ≥ 70), সবুজ = ওভারসোল্ড (RSI ≤ 30)। শুধু লাইভ ক্যান্ডেল আছে এমন পেয়ার (OTC + ক্রিপ্টো) এখানে আসে — রেফারেন্স পেয়ারে ক্যান্ডেল ডেটা নেই বলে RSI বানানো হয় না।</div>
     </div>
@@ -1507,12 +452,12 @@
 <div class="sections"><div class="tab-card"><div id="dailySummary"></div></div></div>
 <div class="sections">
   <details class="section" id="secBacktestReport" open>
-    <summary>🧪 ব্যাকটেস্ট রিপোর্ট <small>— আগের ক্যান্ডেলে সিগন্যাল কেমন করতো, বিস্তারিত হিসাব</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-flask"/></svg> ব্যাকটেস্ট রিপোর্ট <small>— আগের ক্যান্ডেলে সিগন্যাল কেমন করতো, বিস্তারিত হিসাব</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="note">বর্তমান পেয়ারের আগের লাইভ ক্যান্ডেলে (ক্রিপ্টোতে সর্বোচ্চ ৫০০, OTC-তে যতটা পাওয়া যায়) সিগন্যাল ইঞ্জিন চালিয়ে expiry অনুযায়ী WIN/LOSS হিসাব করা হয়। এটা <b>শুধু অতীতের হিসাব</b> — ভবিষ্যতে একই ফল হবে এমন গ্যারান্টি নেই, আর Quotex-এর আসল ফলাফলের সঙ্গে পার্থক্য থাকতে পারে। ডেটা না থাকলে সৎভাবে বলা হবে — সংখ্যা বানানো হয় না।</div>
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <label>Expiry: <select id="btExp" style="background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:10px 12px;font-size:14px"><option value="1">১ মিনিট</option><option value="2">২ মিনিট</option><option value="5" selected>৫ মিনিট</option></select></label>
-        <button class="btn" id="btReportBtn" onclick="runBacktestReport()">📊 ব্যাকটেস্ট রিপোর্ট চালাও</button>
+        <button class="btn" id="btReportBtn" onclick="runBacktestReport()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-chart"/></svg> ব্যাকটেস্ট রিপোর্ট চালাও</button>
         <span id="btReportStatus" style="font-size:13px;color:#93a2c0"></span>
       </div>
       <div id="btReportOut" style="margin-top:14px"><div class="note">এখনো চালানো হয়নি — বাটনে ট্যাপ করো।</div></div>
@@ -1523,11 +468,11 @@
 <div class="sections">
 <!-- Signal history -->
   <details class="section" id="secHistory">
-    <summary>📜 সিগন্যাল হিস্ট্রি <small>— আগের সিগন্যালগুলো কতটা ঠিক ছিল (৫ মিনিট পর যাচাই)</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-journal"/></svg> সিগন্যাল হিস্ট্রি <small>— আগের সিগন্যালগুলো কতটা ঠিক ছিল (৫ মিনিট পর যাচাই)</small><span class="chev">▼</span></summary>
     <div class="body">
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
         <div style="font-size:17px;font-weight:800" id="winRate">এখনো যাচাই করা সিগন্যাল নেই</div>
-        <button class="btn" onclick="exportHistoryCSV()">📥 CSV ডাউনলোড</button>
+        <button class="btn" onclick="exportHistoryCSV()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-download"/></svg> CSV ডাউনলোড</button>
         <button class="btn ghost" style="margin-left:auto" onclick="clearHistory()">হিস্ট্রি মুছে ফেলো</button>
       </div>
       <div class="note" style="margin-top:6px">প্রতিটা সিগন্যাল তার expiry সময় শেষে প্রাইস দেখে WIN/LOSS যাচাই হয়। ওই সময়ে প্রাইস না পেলে "যাচাই হয়নি" লেখা থাকে — ফলাফল বানানো হয় না। এটা শুধু <b>আগের</b> সিগন্যালের হিসাব — ভবিষ্যতের সঠিকতার গ্যারান্টি না। হিস্ট্রি শুধু তোমার নিজের ডিভাইসে থাকে।</div>
@@ -1544,7 +489,7 @@
 <div class="sections">
 <!-- Trade journal -->
   <details class="section" id="secJournal">
-    <summary>📒 আমার ট্রেড <small>— নিজের ট্রেড এক ট্যাপে লিখে রাখো, জয়-হার আর লাভ/ক্ষতি দেখো</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-journal"/></svg> আমার ট্রেড <small>— নিজের ট্রেড এক ট্যাপে লিখে রাখো, জয়-হার আর লাভ/ক্ষতি দেখো</small><span class="chev">▼</span></summary>
     <div class="body">
       <div id="mtSummary"></div>
       <div class="note" style="margin:4px 0 12px">ট্রেড শেষ হলেই এখানে লিখে রাখো — মার্কেটের নাম সিগন্যাল থেকে নিজে বসে যাবে, অ্যামাউন্ট বসিয়ে WIN বা LOSS বাটনে এক ট্যাপেই সেভ। এই হিসাব দিয়েই দিনের সারাংশ আর Loss Guard চলে। হার পুষিয়ে নিতে stake বাড়িও না।</div>
@@ -1557,14 +502,14 @@
           <option value="1">১ মিনিট</option><option value="2">২ মিনিট</option><option value="3">৩ মিনিট</option><option value="4">৪ মিনিট</option><option value="5" selected>৫ মিনিট</option>
         </select>
         <input id="jAmt" type="number" min="1" placeholder="অ্যামাউন্ট ($)" style="width:130px;background:#0c1425;border:1px solid rgba(140,170,255,.24);color:#eef2fb;border-radius:12px;padding:11px 13px;font-size:14px">
-        <button class="btn mt-win" onclick="addJournal('WIN')">✅ WIN — সেভ করো</button>
-        <button class="btn mt-loss" onclick="addJournal('LOSS')">❌ LOSS — সেভ করো</button>
+        <button class="btn mt-win" onclick="addJournal('WIN')"><svg class="tp-ic" aria-hidden="true"><use href="#ic-check"/></svg> WIN — সেভ করো</button>
+        <button class="btn mt-loss" onclick="addJournal('LOSS')"><svg class="tp-ic" aria-hidden="true"><use href="#ic-x"/></svg> LOSS — সেভ করো</button>
       </div>
       <div id="jSummary" style="margin-top:14px;font-size:15px;font-weight:800"></div>
       <div class="note" style="margin-top:4px">লাভ/লস হিসাব ৮০% পেআউট ধরে আনুমানিক (WIN হলে +৮০%, LOSS হলে −১০০%)। জার্নাল শুধু তোমার নিজের ডিভাইসে থাকে — কোথাও পাঠানো হয় না।</div>
       <div id="jList" style="margin-top:10px"></div>
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn" onclick="exportJournalCSV()">📥 ট্রেড CSV ডাউনলোড</button>
+        <button class="btn" onclick="exportJournalCSV()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-download"/></svg> ট্রেড CSV ডাউনলোড</button>
         <button class="btn ghost" onclick="clearJournal()">সব ট্রেড মুছে ফেলো</button>
       </div>
     </div>
@@ -1574,18 +519,29 @@
 
 <div class="tab-page" id="tab-more" data-tab="more">
 <div class="sections">
+  <details class="section settings" id="authAccount" style="display:none">
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-user"/></svg> আমার অ্যাকাউন্ট <small>— লগইন তথ্য ও লগআউট</small><span class="chev">▼</span></summary>
+    <div class="body">
+      <div class="auth-account-row">
+        <svg class="tp-ic" aria-hidden="true"><use href="#ic-mail"/></svg>
+        <span>লগইন করা ইমেইল: <b id="authAccountEmail"></b></span>
+        <button class="btn" type="button" onclick="tpLogout()"><svg class="tp-ic" aria-hidden="true"><use href="#ic-logout"/></svg> লগআউট</button>
+      </div>
+      <div class="note" style="margin-top:10px">লগআউট করলে আবার ইমেইল + লাইসেন্স কী দিয়ে ঢুকতে হবে।</div>
+    </div>
+  </details>
 <!-- OTCharts settings -->
   <details class="section settings" id="secOtc">
-    <summary>🔑 Quotex OTC ডেটা (OTCharts) — ফ্রি key <small>— key থাকলে OTC পেয়ারগুলো লাইভ হবে</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-key"/></svg> Quotex OTC ডেটা (OTCharts) — ফ্রি key <small>— key থাকলে OTC পেয়ারগুলো লাইভ হবে</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="hint">OTC পেয়ারগুলো (EURUSD_otc, GBPUSD_otc…) Quotex-এর নিজের প্রাইস — আসল OTC ক্যান্ডেল শুধু OTCharts দিয়ে আনা যায়। key বসালে OTC সিগন্যাল আর expiry প্যানেল আসল OTC ক্যান্ডেল থেকেই হিসাব হবে।</div>
       <div class="guide">
         <div class="step"><b>ধাপ ১:</b> otcharts.com-এ যাও, ফ্রি অ্যাকাউন্ট খোলো (ইমেইল দিয়ে সাইন আপ, ইমেইল confirm করো)।</div>
         <div class="step"><b>ধাপ ২:</b> অ্যাকাউন্টে ঢুকে API key বানাও — Quotex book-এর জন্য key নাও, key-টা কপি করে রাখো (পরে আর দেখা যাবে না)।</div>
-        <div class="step"><b>ধাপ ৩:</b> নিচের বক্সে key বসিয়ে <b>সেভ করো</b> চাপ দাও। "✅ key ঠিক আছে — OTC লাইভ ডেটা চালু!" দেখালে হয়ে গেছে।</div>
-        <div class="step">🔒 key শুধু তোমার নিজের ডিভাইসে থাকে (localStorage) আর শুধু otcharts.com-এ ডেটা আনতে যায়। <b>key কাউকে দিও না, চ্যাটেও পাঠিও না।</b> Quotex লগইন কখনো চাওয়া হয় না।</div>
+        <div class="step"><b>ধাপ ৩:</b> নিচের বক্সে key বসিয়ে <b>সেভ করো</b> চাপ দাও। "key ঠিক আছে — OTC লাইভ ডেটা চালু!" দেখালে হয়ে গেছে।</div>
+        <div class="step"><svg class="tp-ic" aria-hidden="true"><use href="#ic-lock"/></svg> key শুধু তোমার নিজের ডিভাইসে থাকে (localStorage) আর শুধু otcharts.com-এ ডেটা আনতে যায়। <b>key কাউকে দিও না, চ্যাটেও পাঠিও না।</b> Quotex লগইন কখনো চাওয়া হয় না।</div>
       </div>
-      <div><span class="state-pill bad" id="otcKeyState">🔴 key নেই — OTC লাইভ ডেটা বন্ধ</span></div>
+      <div><span class="state-pill bad" id="otcKeyState"><span class="tp-dot" style="background:#ff4565"></span> key নেই — OTC লাইভ ডেটা বন্ধ</span></div>
       <div class="note">key না থাকলে OTC সিগন্যাল আসল মার্কেটের রেফারেন্স ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে হুবহু মিলবে না।</div>
       <div class="row">
         <input type="password" id="otcKey" placeholder="OTCharts API key এখানে বসাও" autocomplete="off">
@@ -1598,7 +554,7 @@
   </details>
 <!-- Money management -->
   <details class="section" id="secMM">
-    <summary>💰 মানি ম্যানেজমেন্ট <small>— প্রতি ট্রেডে কত টাকা রিস্ক নেবে, হিসাব করে নাও</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-money"/></svg> মানি ম্যানেজমেন্ট <small>— প্রতি ট্রেডে কত টাকা রিস্ক নেবে, হিসাব করে নাও</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="note">প্রতি ট্রেডে ব্যালান্সের <b>১–২%-এর বেশি রিস্ক নিও না</b>। মার্টিংগেল (হারলে স্টেক দ্বিগুণ করা) করো না — এতে অ্যাকাউন্ট শেষ হয়ে যায়।</div>
       <div class="mm-grid">
@@ -1607,7 +563,7 @@
         <button class="btn" onclick="calcMM()">হিসাব করো</button>
       </div>
       <div id="mmOut" style="margin-top:12px;font-size:16px;font-weight:800"></div>
-      <h3 style="margin-top:22px">🛡️ Loss Guard — আজকের লসের সীমা</h3>
+      <h3 style="margin-top:22px"><svg class="tp-ic" aria-hidden="true"><use href="#ic-shield"/></svg> Loss Guard — আজকের লসের সীমা</h3>
       <div class="note">আজ সর্বোচ্চ কত লস হলে থামবে, সেটা আগে ঠিক করে রাখো। ট্রেডের ফলাফল নিচের বাটনে লগ করলেই (বা জার্নালে লিখলেই) হিসাব হবে — পরপর ৩টা হারলে বিরতির সতর্কতা, সীমা শেষ হলে "আজ আর ট্রেড নয়" বলবে। হারলে স্টেক বাড়ানো (মার্টিংগেল) কখনোই নয়।</div>
       <div class="mm-grid">
         <label>দৈনিক loss limit ($) <input id="lgLimitAmt" type="number" min="0" placeholder="যেমন 20"></label>
@@ -1616,8 +572,8 @@
       </div>
       <div class="mm-grid">
         <label>ট্রেডের অ্যামাউন্ট ($) <input id="lgAmt" type="number" min="1" placeholder="যেমন 5"></label>
-        <button class="btn" onclick="lgQuick('WIN')">✅ WIN লগ করো</button>
-        <button class="btn ghost" onclick="lgQuick('LOSS')">❌ LOSS লগ করো</button>
+        <button class="btn" onclick="lgQuick('WIN')"><svg class="tp-ic" aria-hidden="true"><use href="#ic-check"/></svg> WIN লগ করো</button>
+        <button class="btn ghost" onclick="lgQuick('LOSS')"><svg class="tp-ic" aria-hidden="true"><use href="#ic-x"/></svg> LOSS লগ করো</button>
       </div>
       <div class="note">Quick লগ এখনকার সিলেক্ট করা পেয়ার দিয়ে জার্নালে যাবে।</div>
       <div id="lgStatus" style="margin-top:12px;font-size:15px;font-weight:800"></div>
@@ -1627,15 +583,15 @@
   </details>
 <!-- Market news -->
   <details class="section" id="secNews">
-    <summary>📰 মার্কেট নিউজ <small>— আসন্ন বড় ইভেন্ট + কোন দিকে যেতে পারে (ঢাকা সময়)</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-news"/></svg> মার্কেট নিউজ <small>— আসন্ন বড় ইভেন্ট + কোন দিকে যেতে পারে (ঢাকা সময়)</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="news-grid">
         <div>
           <div class="tv-wrap" id="tvCal"></div>
         </div>
         <div>
-          <div class="news-warn">⚠️ <b>সাবধান:</b> বড় নিউজের সময় মার্কেট খুব অস্থির থাকে — সিগন্যাল ভুল হতে পারে। নিউজের আশেপাশে ট্রেড করলে সাবধানে করো। নিচের আভাসগুলো শুধু forecast vs previous দেখে বানানো — <b>নিশ্চয়তা না।</b></div>
-          <h3>🎯 নিউজ ইমপ্যাক্ট — আভাস</h3>
+          <div class="news-warn"><svg class="tp-ic" aria-hidden="true"><use href="#ic-warning"/></svg> <b>সাবধান:</b> বড় নিউজের সময় মার্কেট খুব অস্থির থাকে — সিগন্যাল ভুল হতে পারে। নিউজের আশেপাশে ট্রেড করলে সাবধানে করো। নিচের আভাসগুলো শুধু forecast vs previous দেখে বানানো — <b>নিশ্চয়তা না।</b></div>
+          <h3><svg class="tp-ic" aria-hidden="true"><use href="#ic-target"/></svg> নিউজ ইমপ্যাক্ট — আভাস</h3>
           <div id="newsImpact"><div class="note">নিউজ ডেটা আসছে…</div></div>
         </div>
       </div>
@@ -1643,7 +599,7 @@
   </details>
 <!-- Research lab: backtest -->
   <details class="section" id="secLab">
-    <summary>🧪 রিসার্চ ল্যাব — মিনি ব্যাকটেস্ট <small>— গত ১০০ ক্যান্ডেলে এই স্ট্র্যাটেজি কেমন করতো</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-flask"/></svg> রিসার্চ ল্যাব — মিনি ব্যাকটেস্ট <small>— গত ১০০ ক্যান্ডেলে এই স্ট্র্যাটেজি কেমন করতো</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="note">বর্তমান পেয়ার + টাইমফ্রেমের গত ১০০টা লাইভ ক্যান্ডেলে সিগন্যাল স্ট্র্যাটেজিটা চালিয়ে দেখা হয় — কতটা সিগন্যাল জিততো। এটা <b>অতীতের</b> টেস্ট, ভবিষ্যতের গ্যারান্টি না।</div>
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -1655,7 +611,7 @@
   </details>
 <!-- Reference market (real forex/crypto — NOT Quotex) -->
   <details class="section" id="secRef">
-    <summary>📊 রেফারেন্স মার্কেট <small>— আসল ফরেক্স/ক্রিপ্টো, শুধু রেফারেন্স — Quotex-এ ট্রেড করা হয় না</small><span class="chev">▼</span></summary>
+    <summary><svg class="tp-ic" aria-hidden="true"><use href="#ic-chart"/></svg> রেফারেন্স মার্কেট <small>— আসল ফরেক্স/ক্রিপ্টো, শুধু রেফারেন্স — Quotex-এ ট্রেড করা হয় না</small><span class="chev">▼</span></summary>
     <div class="body">
       <div class="note">এই পেয়ারগুলো Quotex-এর না — আসল মার্কেটের রেফারেন্স। OTC key না থাকলে এখান থেকে আন্দাজ করা যায়, কিন্তু Quotex OTC প্রাইসের সঙ্গে হুবহু মিলবে না।</div>
       <div id="pairList" style="margin-top:10px"></div>
@@ -1663,13 +619,13 @@
   </details>
 </div>
 <div class="foot">
-  <b>⚠️ সতর্কতা:</b> কোনো ইন্ডিকেটর বা সিগন্যাল ১০০% নিশ্চয়তা দেয় না — সিগন্যাল মানে সম্ভাবনা, গ্যারান্টি না।
+  <b><svg class="tp-ic" aria-hidden="true"><use href="#ic-warning"/></svg> সতর্কতা:</b> কোনো ইন্ডিকেটর বা সিগন্যাল ১০০% নিশ্চয়তা দেয় না — সিগন্যাল মানে সম্ভাবনা, গ্যারান্টি না।
   এই টুল শুধু অ্যানালাইসিস দেখায়, ট্রেড করে না এবং Quotex-এ অর্ডার দেয় না। বাইনারি অপশনে পুরো টাকা হারানোর ঝুঁকি থাকে — সিদ্ধান্ত তোমার নিজের।
   Quotex OTC ২৪/৭ চলে। সব সময় ঢাকা সময় (UTC+6) অনুযায়ী দেখানো হয়।
   ডেটা: TradingView (চার্ট ও অ্যানালাইসিস), Binance পাবলিক API (ক্রিপ্টো), exchangerate-api (ফরেক্স রেট), gold-api (সোনা), OTCharts (Quotex OTC — key থাকলে), ForexFactory (নিউজ ক্যালেন্ডার)।
   <br>OTC key না থাকলে OTC সিগন্যাল আসল মার্কেটের ডেটা থেকে অনুমান করা হয় — Quotex OTC প্রাইসের সঙ্গে পার্থক্য থাকতে পারে। আসল OTC ক্যান্ডেল পেতে OTCharts key বসাও।
   <br>Made by Nayon Ahamed · NayonCodeX — <a href="https://github.com/NayonCodeX" style="color:#38bdf8">GitHub</a> · <a href="https://facebook.com/NayonAhamedOfficial" style="color:#38bdf8">Facebook</a>
-  <br><span id="appVersion">ভার্সন v19 — Pro অ্যানালাইসিস + ব্যাকটেস্ট</span>
+  <br><span id="appVersion">ভার্সন v23 — আধুনিক আইকন + লাইসেন্স লগইন + অটো সেরা মার্কেট বট</span>
 </div>
 </div>
 
@@ -1684,9 +640,12 @@
 <script src="orderflow.js"></script>
 <script src="features.js"></script>
 <script src="app.js"></script>
+<script src="app2.js"></script>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="upgrade.js"></script>
 <script src="pro.js" defer></script>
+<script src="bot.js" defer></script>
+<script src="float.js" defer></script>
 
 <script>
 /* v16 checklist + Dhaka session guide. No market data, no signal logic. */
@@ -1697,18 +656,18 @@
     var done=0;
     boxes.forEach(function(b){ b.closest('.v16-rule').classList.toggle('done',b.checked); if(b.checked)done++; });
     try{localStorage.setItem('tradepulse_v16_check',JSON.stringify(boxes.map(function(b){return b.checked;})));}catch(e){}
-    if(done===boxes.length){verdict.textContent='✅ ৬/৬ মিলেছে — তবু নিজের সিদ্ধান্তে, ছোট stake-এ ভাবো';verdict.classList.add('ready');}
-    else{verdict.textContent='⏸ '+done+'/৬ মিলেছে — বাকিগুলো না মিললে অপেক্ষা করো';verdict.classList.remove('ready');}
+    if(done===boxes.length){verdict.textContent='৬/৬ মিলেছে — তবু নিজের সিদ্ধান্তে, ছোট stake-এ ভাবো';verdict.classList.add('ready');}
+    else{verdict.textContent=''+done+'/৬ মিলেছে — বাকিগুলো না মিললে অপেক্ষা করো';verdict.classList.remove('ready');}
   }
   try{var saved=JSON.parse(localStorage.getItem('tradepulse_v16_check')||'[]');
     boxes.forEach(function(b,i){b.checked=!!saved[i];});}catch(e){}
   boxes.forEach(function(b){b.addEventListener('change',paint);}); paint();
   function session(){
     var h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',hour:'2-digit',hour12:false}).format(new Date()))%24;
-    var t=h>=19&&h<23?'🔥 London+NY overlap — সাধারণত সবচেয়ে সক্রিয় সময় (ঢাকা ৭–১১টা রাত)'
-      :h>=13&&h<19?'🇬🇧 London session চলছে (ঢাকা দুপুর–সন্ধ্যা)'
-      :h>=6&&h<13?'🌏 Asia session — তুলনামূলক শান্ত, সিগন্যাল বেছে নাও'
-      :'🌙 রাতের শান্ত সময় — OTC থাকলেও তাড়াহুড়া নয়';
+    var t=h>=19&&h<23?'London+NY overlap — সাধারণত সবচেয়ে সক্রিয় সময় (ঢাকা ৭–১১টা রাত)'
+      :h>=13&&h<19?'London session চলছে (ঢাকা দুপুর–সন্ধ্যা)'
+      :h>=6&&h<13?'Asia session — তুলনামূলক শান্ত, সিগন্যাল বেছে নাও'
+      :'রাতের শান্ত সময় — OTC থাকলেও তাড়াহুড়া নয়';
     document.getElementById('v16Session').textContent=t;
   }
   session(); setInterval(session,60000);

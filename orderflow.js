@@ -185,7 +185,7 @@ function renderOrderFlow() {
   const trades = Array.from(ofTradesById.values());
   if (!trades.length) {
     if (status) status.textContent = ofError
-      ? '⚠️ ডেটা আসছে না — Binance সংযোগ/ইন্টারনেট চেক করো।'
+      ? 'ডেটা আসছে না — Binance সংযোগ/ইন্টারনেট চেক করো।'
       : 'Binance ডেটা আসছে…';
     ofClearMetrics(ofError ? 'ডেটা আসছে না — কোনো সংখ্যা বানানো হচ্ছে না।' : 'ডেটা আসছে…');
     return;
@@ -222,12 +222,12 @@ function renderOrderFlow() {
 
   if (status) {
     if (ofError) {
-      status.textContent = '⚠️ ডেটা আসছে না — শেষ আপডেট ' +
+      status.textContent = 'ডেটা আসছে না — শেষ আপডেট ' +
         (ofLastOk ? ofDhakaTime(ofLastOk, true) : '—') + ' (ঢাকা); পুরোনো সংখ্যা দেখানো হচ্ছে।';
     } else if (ofIncomplete) {
-      status.textContent = '⚠️ ডেটা অসম্পূর্ণ — শেষ আপডেট ' + ofDhakaTime(ofLastOk, true) + ' (ঢাকা)।';
+      status.textContent = 'ডেটা অসম্পূর্ণ — শেষ আপডেট ' + ofDhakaTime(ofLastOk, true) + ' (ঢাকা)।';
     } else {
-      status.textContent = '✅ লাইভ · শেষ আপডেট ' + ofDhakaTime(ofLastOk, true) +
+      status.textContent = 'লাইভ · শেষ আপডেট ' + ofDhakaTime(ofLastOk, true) +
         ' (ঢাকা) · প্রতি ৫ সেকেন্ডে রিফ্রেশ';
     }
   }
@@ -237,10 +237,10 @@ function renderOrderFlow() {
   if (alert) {
     if (divergence && divergence.type === 'bearish') {
       alert.className = 'of-alert show';
-      alert.textContent = '⚠️ দাম আগের high ছাড়িয়েছে, কিন্তু এই ক্যান্ডেলের delta নেগেটিভ — বিক্রির চাপ বেশি, সাবধান। এটা আভাস মাত্র, নিশ্চয়তা না।';
+      alert.textContent = 'দাম আগের high ছাড়িয়েছে, কিন্তু এই ক্যান্ডেলের delta নেগেটিভ — বিক্রির চাপ বেশি, সাবধান। এটা আভাস মাত্র, নিশ্চয়তা না।';
     } else if (divergence && divergence.type === 'bullish') {
       alert.className = 'of-alert show';
-      alert.textContent = '⚠️ দাম আগের low-এর নিচে গেছে, কিন্তু এই ক্যান্ডেলের delta পজিটিভ — কেনার চাপ আসছে, সাবধান। এটা আভাস মাত্র, নিশ্চয়তা না।';
+      alert.textContent = 'দাম আগের low-এর নিচে গেছে, কিন্তু এই ক্যান্ডেলের delta পজিটিভ — কেনার চাপ আসছে, সাবধান। এটা আভাস মাত্র, নিশ্চয়তা না।';
     } else {
       alert.className = 'of-alert';
       alert.textContent = '';

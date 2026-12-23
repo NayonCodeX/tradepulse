@@ -29,7 +29,7 @@ function computeRiskScore(cs, quality) {
   const nm = (typeof newsProximity === 'function') ? newsProximity() : null;
   if (nm != null && Math.abs(nm) <= 10) { risk += 20; reasons.push('বড় নিউজ কাছাকাছি (+২০)'); }
   risk = Math.max(0, Math.min(100, Math.round(risk)));
-  const level = risk >= 70 ? 'বেশি ঝুঁকি 🔴' : risk >= 45 ? 'মাঝারি ঝুঁকি 🟡' : 'কম ঝুঁকি 🟢';
+  const level = risk >= 70 ? 'বেশি ঝুঁকি ' : risk >= 45 ? 'মাঝারি ঝুঁকি ' : 'কম ঝুঁকি ';
   const advice = risk >= 70 ? 'এই ট্রেড বাদ দেওয়াই ভালো — অপেক্ষা করো।'
     : risk >= 45 ? 'ট্রেড করলে stake কম রাখো (ব্যালান্সের ১%-এর বেশি নয়)।'
     : 'ঝুঁকি তুলনামূলক কম — তবু গ্যারান্টি নেই, নিয়ম মেনে stake রাখো।';
@@ -53,7 +53,7 @@ function renderRisk() {
   const col = r.risk >= 70 ? '#ff4565' : r.risk >= 45 ? '#ffb020' : '#00d68f';
   if (hero) { hero.textContent = r.risk + '/১০০ — ' + r.level; hero.style.color = col; }
   if (ind) { ind.textContent = r.risk + ' / ১০০ — ' + r.level; ind.style.color = col; }
-  if (note) note.innerHTML = '⚠️ ' + r.advice + '<br><small>' + r.reasons.join(' · ') + '</small>';
+  if (note) note.innerHTML = ''+tpIcon('warning')+' ' + r.advice + '<br><small>' + r.reasons.join(' · ') + '</small>';
 }
 setInterval(renderRisk, 5000);
 setTimeout(renderRisk, 1500);
@@ -104,13 +104,13 @@ async function runBacktestReport() {
   try { data = await fetchBacktestCandles(); } catch (e) { data = { cs: null, label: '', source: '' }; }
   btn.disabled = false; status.textContent = '';
   if (!data.cs || data.cs.length < 40) {
-    out.innerHTML = '<div class="note">❌ ব্যাকটেস্ট করা যায়নি — এই পেয়ারের ক্যান্ডেল ডেটা পাওয়া যায়নি (ফরেক্স/রেফারেন্স পেয়ারে keyless ক্যান্ডেল নেই; OTC-র জন্য OTCharts key লাগবে)। সংখ্যা বানানো হয়নি।</div>';
+    out.innerHTML = '<div class="note">'+tpIcon('x')+' ব্যাকটেস্ট করা যায়নি — এই পেয়ারের ক্যান্ডেল ডেটা পাওয়া যায়নি (ফরেক্স/রেফারেন্স পেয়ারে keyless ক্যান্ডেল নেই; OTC-র জন্য OTCharts key লাগবে)। সংখ্যা বানানো হয়নি।</div>';
     return;
   }
   const s = backtestStats(data.cs, expiryCandles);
   const from = data.cs[0].t, to = data.cs[data.cs.length - 1].t;
   const fmtT = t => t ? new Date(t).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-  const smallSample = s.total < 50 ? '<div class="note" style="margin-top:8px">⚠️ স্যাম্পল ছোট (' + s.total + 'টা সিগন্যাল) — এই হিসাব দিয়ে সিদ্ধান্ত নিও না।</div>' : '';
+  const smallSample = s.total < 50 ? '<div class="note" style="margin-top:8px">স্যাম্পল ছোট (' + s.total + 'টা সিগন্যাল) — এই হিসাব দিয়ে সিদ্ধান্ত নিও না।</div>' : '';
   out.innerHTML =
     '<div style="font-size:17px;font-weight:800">' + data.label + ' · ' + (tf === '60' ? '1h' : tf + 'm') +
     ' ক্যান্ডেল · expiry ' + expMin + ' মিনিট — অতীতে <span class="' + (s.winPct >= 55 ? 'up' : 'down') + '">' + s.winPct + '%</span> সিগন্যাল ঠিক হতো</div>' +
@@ -135,7 +135,7 @@ function drawLightweight() {
   if (typeof LightweightCharts === 'undefined') {
     el.style.display = 'none';
     if (cv) cv.style.display = '';
-    if (note) note.textContent = '📊 Lightweight Charts লাইব্রেরি লোড হয়নি (ইন্টারনেট/CDN) — আগের canvas চার্ট দেখানো হচ্ছে।';
+    if (note) note.textContent = 'Lightweight Charts লাইব্রেরি লোড হয়নি (ইন্টারনেট/CDN) — আগের canvas চার্ট দেখানো হচ্ছে।';
     return false;
   }
   try {
@@ -170,7 +170,7 @@ function drawLightweight() {
     if (sr.sup != null) lwSeries._srLines.push(lwSeries.createPriceLine({ price: sr.sup, color: '#00d68f', lineStyle: 2, title: 'S' }));
     lwChartObj.timeScale().fitContent();
     el.style.display = ''; if (cv) cv.style.display = 'none';
-    if (note) note.textContent = '📊 Lightweight Charts (TradingView open-source) — নিজের লাইভ ক্যান্ডেল, EMA 9/21 আর সাপোর্ট/রেজিস্ট্যান্সসহ। সময় ঢাকা সময়।';
+    if (note) note.textContent = 'Lightweight Charts (TradingView open-source) — নিজের লাইভ ক্যান্ডেল, EMA 9/21 আর সাপোর্ট/রেজিস্ট্যান্সসহ। সময় ঢাকা সময়।';
     return true;
   } catch (e) {
     el.style.display = 'none'; if (cv) cv.style.display = '';
@@ -269,13 +269,13 @@ function runTimeMachine() {
   const trades = parseInt(document.getElementById('tmTrades').value, 10) || 20;
   const data = tmHistoryOutcomes(pair, dir, exp) || tmBacktestOutcomes(pair, dir, exp);
   if (!data) {
-    out.innerHTML = '⏸ <b>ডেটা কম — সিমুলেশন করা যাবে না।</b> কমপক্ষে ২০টা যাচাই করা সিগন্যাল বা যথেষ্ট লাইভ ক্যান্ডেল লাগবে। সংখ্যা বানানো হয়নি।';
+    out.innerHTML = ''+tpIcon('pause')+' <b>ডেটা কম — সিমুলেশন করা যাবে না।</b> কমপক্ষে ২০টা যাচাই করা সিগন্যাল বা যথেষ্ট লাইভ ক্যান্ডেল লাগবে। সংখ্যা বানানো হয়নি।';
     return;
   }
   const s = tmSimulate(data.outcomes, trades, stake, payout, 1000);
   const money = v => (v >= 0 ? '+$' : '−$') + tmBn(Math.abs(v).toFixed(2));
   const cls = v => v >= 0 ? 'up' : 'down';
-  const small = s.sample < 50 ? ' ⚠️ স্যাম্পল ছোট — সাবধানে নাও।' : '';
+  const small = s.sample < 50 ? ' স্যাম্পল ছোট — সাবধানে নাও।' : '';
   out.innerHTML =
     '<b>' + pair + (dir ? ' · ' + (dir === 'CALL' ? '▲ CALL' : '▼ PUT') : ' · সব দিক') + ' · expiry ' + tmBn(exp) + ' মি</b> — ' +
     tmBn(s.runs) + ' বার সিমুলেশন, প্রতি বার ' + tmBn(trades) + ' ট্রেড ($' + tmBn(stake) + ', payout ' + tmBn(payout) + '%)' +
@@ -290,8 +290,8 @@ function runTimeMachine() {
     '<div class="tm-cell"><div class="v">' + money(s.worst) + ' … ' + money(s.best) + '</div><div class="k">সবচেয়ে খারাপ … সেরা ফল</div></div>' +
     '</div>' +
     '<div class="tm-verdict">' + (s.evPerTrade > 0
-      ? '🟢 আগের ডেটা অনুযায়ী প্রত্যাশা পজিটিভ — তবু ছোট stake, গ্যারান্টি না।'
-      : '🔴 আগের ডেটা অনুযায়ী প্রত্যাশা নেগেটিভ — এই ট্রেড বাদ / অপেক্ষা করাই ভালো।') + '</div>' +
+      ? 'আগের ডেটা অনুযায়ী প্রত্যাশা পজিটিভ — তবু ছোট stake, গ্যারান্টি না।'
+      : 'আগের ডেটা অনুযায়ী প্রত্যাশা নেগেটিভ — এই ট্রেড বাদ / অপেক্ষা করাই ভালো।') + '</div>' +
     '<div style="margin-top:8px;color:var(--muted);font-size:12.5px">ডেটা: ' + data.source + '। এটা সিমুলেশন, ভবিষ্যদ্বাণী না — আসল ফল আলাদা হতে পারে।' + small + '</div>';
 }
 if (typeof module !== 'undefined' && module.exports) {

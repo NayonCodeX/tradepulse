@@ -125,10 +125,10 @@
     Notification.requestPermission().then(function (perm) {
       try { localStorage.setItem('tradepulse_notif', perm === 'granted' ? 'on' : 'off'); } catch (e) {}
       syncNotifBtn();
-      if (perm === 'granted') new Notification('TradePulse', { body: 'সিগন্যাল নোটিফিকেশন চালু ✅' });
+      if (perm === 'granted') new Notification('TradePulse', { body: 'সিগন্যাল নোটিফিকেশন চালু' });
     }).catch(function () {});
   };
-  function syncNotifBtn() { var b = $p('proNotifBtn'); if (b) b.textContent = notifPref() ? '🔔 নোটিফিকেশন অন' : '🔕 নোটিফিকেশন অফ'; }
+  function syncNotifBtn() { var b = $p('proNotifBtn'); if (b) b.innerHTML = tpIcon(notifPref() ? 'bell' : 'bell-off') + (notifPref() ? ' নোটিফিকেশন অন' : ' নোটিফিকেশন অফ'); }
   var lastNotifSignal = '';
   function watchSignal() {
     var el = $p('v17Signal'); if (!el) return;

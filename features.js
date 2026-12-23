@@ -14,10 +14,10 @@ let otcLive = false, otcChecked = false;
 function renderOtcKeyState() {
   const el = $('otcKeyState');
   if (!el) return;
-  if (!otcKey) { el.className = 'state-pill bad'; el.textContent = '🔴 key নেই — OTC লাইভ ডেটা বন্ধ (সিগন্যাল অনুমানভিত্তিক)'; }
-  else if (!otcChecked) { el.className = 'state-pill warn'; el.textContent = '🟡 key আছে — যাচাই হচ্ছে…'; }
-  else if (otcLive) { el.className = 'state-pill ok'; el.textContent = '🟢 key আছে — OTC লাইভ ডেটা চালু'; }
-  else { el.className = 'state-pill warn'; el.textContent = '🟠 key আছে কিন্তু ডেটা আসছে না — key/ইন্টারনেট চেক করো'; }
+  if (!otcKey) { el.className = 'state-pill bad'; el.innerHTML = tpDot('#ff4565') + 'key নেই — OTC লাইভ ডেটা বন্ধ (সিগন্যাল অনুমানভিত্তিক)'; }
+  else if (!otcChecked) { el.className = 'state-pill warn'; el.innerHTML = tpDot('#ffb020') + 'key আছে — যাচাই হচ্ছে…'; }
+  else if (otcLive) { el.className = 'state-pill ok'; el.innerHTML = tpDot('#00d68f') + 'key আছে — OTC লাইভ ডেটা চালু'; }
+  else { el.className = 'state-pill warn'; el.innerHTML = tpDot('#ffb020') + 'key আছে কিন্তু ডেটা আসছে না — key/ইন্টারনেট চেক করো'; }
 }
 
 /* ---- 3. All-pair scanner: only the top 3 that truly qualify ---- */
@@ -37,8 +37,8 @@ function renderScanTop(rows) {
   const { top, blocked } = pickTopSignals(rows, qualityThreshold, newsProximity());
   if (!top.length) {
     el.innerHTML = '<div class="scan-empty">' + (blocked === 'news'
-      ? '📰 বড় নিউজ কাছাকাছি — এখন ভালো সিগন্যাল নেই, অপেক্ষা করো।'
-      : '⏸ এখন ভালো সিগন্যাল নেই — অপেক্ষা করো। স্কোর ' + qualityThreshold + '+ হলেই এখানে জ্বলবে।') + '</div>';
+      ? 'বড় নিউজ কাছাকাছি — এখন ভালো সিগন্যাল নেই, অপেক্ষা করো।'
+      : 'এখন ভালো সিগন্যাল নেই — অপেক্ষা করো। স্কোর ' + qualityThreshold + '+ হলেই এখানে জ্বলবে।') + '</div>';
     refreshBestMarketBar();
     return;
   }
@@ -88,7 +88,7 @@ function announceMarket(input) {
   const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
   if (input.oneMinBlocked) {
     return { kind: 'none', market: null,
-      text: '⏸ এখন কোনো মার্কেট ভালো না — ১ মিনিট মোডে এই candle ছেড়ে দাও, অপেক্ষা করো।' };
+      text: 'এখন কোনো মার্কেট ভালো না — ১ মিনিট মোডে এই candle ছেড়ে দাও, অপেক্ষা করো।' };
   }
   const pick = bestMarketPick(input.scanRows, input.threshold, input.newsMin, input.now, input.scanAt);
   const sel = input.selected && input.selected.pair ? input.selected : null;
@@ -97,11 +97,11 @@ function announceMarket(input) {
   else if (sel) { market = sel; kind = 'selected'; }
   if (!market) {
     return { kind: 'none', market: null,
-      text: '⏸ এখন কোনো মার্কেট ভালো না — অপেক্ষা করো।' };
+      text: 'এখন কোনো মার্কেট ভালো না — অপেক্ষা করো।' };
   }
   const dirTxt = market.dir === 'CALL' ? 'UP · CALL' : 'DOWN · PUT';
   return { kind, market,
-    text: '🏆 ভালো মার্কেট: ' + marketDisplayName(market) + ' — ' + dirTxt +
+    text: 'ভালো মার্কেট: ' + marketDisplayName(market) + ' — ' + dirTxt +
       ', expiry ' + bn(market.exp) + ' মিনিট, স্কোর ' + bn(market.q) };
 }
 let currentBestMarket = null; // last announcement {kind, market, text}
@@ -163,9 +163,9 @@ function toggleVoice() {
   voiceOn = !voiceOn;
   try { localStorage.setItem('tradepulse_voice', voiceOn ? 'on' : 'off'); } catch (e) {}
   const b = $('voiceBtn');
-  if (b) b.textContent = voiceOn ? '🔊 ভয়েস অ্যালার্ট: চালু' : '🔊 ভয়েস অ্যালার্ট: বন্ধ';
+  if (b) b.innerHTML = tpIcon('volume') + (voiceOn ? ' ভয়েস অ্যালার্ট: চালু' : ' ভয়েস অ্যালার্ট: বন্ধ');
   if (voiceOn && !speakText('ভয়েস অ্যালার্ট চালু হয়েছে')) {
-    if (b) b.textContent = '🔊 ভয়েস এই ব্রাউজারে নেই';
+    if (b) b.innerHTML = tpIcon('volume') + ' ভয়েস এই ব্রাউজারে নেই';
   }
 }
 
@@ -219,8 +219,8 @@ function renderLossGuard(announce) {
     (g.limit ? ' · loss limit: $' + bn(g.limit.toFixed(2)) : ' · <span style="color:#ffb020">loss limit সেট করা নেই — উপরে সেট করো</span>') +
     (g.consecLosses ? ' · পরপর হার: ' + bn(g.consecLosses) + 'টা' : '');
   let msg = '', cls = '';
-  if (g.limitHit) { msg = '🛑 আজকের loss limit শেষ — আজ আর ট্রেড নয়। কাল নতুন করে শুরু করো।'; cls = 'red'; }
-  else if (g.warn3) { msg = '⚠️ পরপর ৩টা হার — বিরতি নাও। স্টেক বাড়িও না, মাথা ঠান্ডা করে পরে দেখো।'; cls = 'amber'; }
+  if (g.limitHit) { msg = 'আজকের loss limit শেষ — আজ আর ট্রেড নয়। কাল নতুন করে শুরু করো।'; cls = 'red'; }
+  else if (g.warn3) { msg = 'পরপর ৩টা হার — বিরতি নাও। স্টেক বাড়িও না, মাথা ঠান্ডা করে পরে দেখো।'; cls = 'amber'; }
   warn.className = 'lg-warn' + (msg ? ' show ' + cls : '');
   warn.textContent = msg;
   if (announce && msg) {
@@ -256,7 +256,7 @@ function toggleOverlapAlert() {
   overlapAlertOn = !overlapAlertOn;
   try { localStorage.setItem('tradepulse_overlap_alert', overlapAlertOn ? 'on' : 'off'); } catch (e) {}
   const b = $('overlapAlertBtn');
-  if (b) b.textContent = overlapAlertOn ? '🔔 Overlap অ্যালার্ট: চালু' : '🔔 Overlap অ্যালার্ট: বন্ধ';
+  if (b) b.innerHTML = tpIcon(overlapAlertOn ? 'bell' : 'bell-off') + (overlapAlertOn ? ' Overlap অ্যালার্ট: চালু' : ' Overlap অ্যালার্ট: বন্ধ');
 }
 function renderOverlap() {
   const el = $('overlapInfo');
@@ -264,7 +264,7 @@ function renderOverlap() {
   const st = sessionStatus(dhakaWeekdayMinutes() % 1440);
   const key = (st.overlap ? 'O' : 'W') + (st.overlap ? st.minsToOverlapEnd : st.minsToOverlap);
   if (prevOverlap === false && st.overlap && overlapAlertOn) {
-    $('alertText').textContent = '🔥 সেরা সময় শুরু — London+New York overlap (সন্ধ্যা ~৭টা–রাত ~১১টা, ঢাকা)। এখন volatility সবচেয়ে বেশি।';
+    $('alertText').textContent = 'সেরা সময় শুরু — London+New York overlap (সন্ধ্যা ~৭টা–রাত ~১১টা, ঢাকা)। এখন volatility সবচেয়ে বেশি।';
     $('alertBanner').classList.add('show');
     beep();
     if (voiceOn) speakText('সেরা ট্রেডিং সময় শুরু হয়েছে।');
@@ -273,8 +273,8 @@ function renderOverlap() {
   if (key === lastOverlapKey) return;
   lastOverlapKey = key;
   el.innerHTML = st.overlap
-    ? '🔥 <span class="fire">সেরা সময় চলছে</span> — London+New York overlap, শেষ হতে বাকি ~' + formatSwitchCountdown(st.minsToOverlapEnd) + ' (রাত ~১১টা, ঢাকা)'
-    : '🔥 সেরা সময় (London+New York overlap সন্ধ্যা ~৭টা–রাত ~১১টা) শুরু হতে বাকি ~' + formatSwitchCountdown(st.minsToOverlap) +
+    ? '<span class="fire">সেরা সময় চলছে</span> — London+New York overlap, শেষ হতে বাকি ~' + formatSwitchCountdown(st.minsToOverlapEnd) + ' (রাত ~১১টা, ঢাকা)'
+    : 'সেরা সময় (London+New York overlap সন্ধ্যা ~৭টা–রাত ~১১টা) শুরু হতে বাকি ~' + formatSwitchCountdown(st.minsToOverlap) +
       (st.open.length ? ' · এখন খোলা: ' + st.open.join(', ') : ' · এখন কোনো বড় সেশন খোলা নেই');
 }
 
@@ -310,7 +310,7 @@ function renderSignalChart() {
   if (!el) return;
   const { buckets, total } = signalHistory24h(loadHistory(), Date.now());
   if (!total) {
-    el.innerHTML = '<div class="note" style="margin-top:12px">📈 <b>গত ২৪ ঘণ্টার সিগন্যাল চার্ট:</b> এখনো যথেষ্ট ডেটা নেই — সিগন্যাল লগ হলেই ঘণ্টা অনুযায়ী WIN/LOSS বার এখানে দেখা যাবে।</div>';
+    el.innerHTML = '<div class="note" style="margin-top:12px">'+tpIcon('chart')+' <b>গত ২৪ ঘণ্টার সিগন্যাল চার্ট:</b> এখনো যথেষ্ট ডেটা নেই — সিগন্যাল লগ হলেই ঘণ্টা অনুযায়ী WIN/LOSS বার এখানে দেখা যাবে।</div>';
     return;
   }
   const max = Math.max(1, ...buckets.map(b => b.total));
@@ -327,7 +327,7 @@ function renderSignalChart() {
     seg(b.win, '#00d68f'); seg(b.loss, '#ff4565'); seg(b.unverified, '#ffb020'); seg(b.pending, '#6b7a9c');
     if (i % 3 === 0) bars += `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".65">${tpBn(b.hour)}</text>`;
   });
-  el.innerHTML = `<div class="tp-panel-title">📈 গত ২৪ ঘণ্টার সিগন্যাল চার্ট <small>— কোন ঘণ্টায় কয়টা সিগন্যাল, কয়টা মিলেছে (ঢাকা সময়)</small></div>
+  el.innerHTML = `<div class="tp-panel-title">${tpIcon('chart')} গত ২৪ ঘণ্টার সিগন্যাল চার্ট <small>— কোন ঘণ্টায় কয়টা সিগন্যাল, কয়টা মিলেছে (ঢাকা সময়)</small></div>
     <svg class="sig-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="গত ২৪ ঘণ্টার সিগন্যাল চার্ট">${bars}</svg>
     <div class="chart-legend"><span><i style="background:#00d68f"></i>WIN</span><span><i style="background:#ff4565"></i>LOSS</span><span><i style="background:#ffb020"></i>যাচাই হয়নি</span><span><i style="background:#6b7a9c"></i>অপেক্ষা</span><span style="margin-left:auto">মোট ${tpBn(total)}টি সিগন্যাল</span></div>`;
 }
@@ -419,7 +419,7 @@ function renderPatternCard(pat) {
   const el = $('patternCard');
   if (!el) return;
   if (!pat) {
-    el.innerHTML = '<div class="pattern-empty">🕯️ এখন স্পষ্ট প্যাটার্ন নেই — প্যাটার্ন এলে ছবিসহ এখানে দেখা যাবে।</div>';
+    el.innerHTML = '<div class="pattern-empty">'+tpIcon('candle')+' এখন স্পষ্ট প্যাটার্ন নেই — প্যাটার্ন এলে ছবিসহ এখানে দেখা যাবে।</div>';
     return;
   }
   const bias = pat.dir === 'CALL' ? '<span class="up">ঝোঁক: উপরে ▲ CALL</span>'
@@ -449,10 +449,10 @@ function renderDailySummary() {
   if (!el) return;
   const s = dailySummary(loadJournal(), dhakaDateStr(Date.now()));
   if (!s.trades) {
-    el.innerHTML = '<div class="note">📅 <b>আজকের সারাংশ:</b> আজ এখনো কোনো ট্রেড জার্নালে লেখা হয়নি — ট্রেড যোগ করলেই এখানে দিনের হিসাব দেখা যাবে।</div>';
+    el.innerHTML = '<div class="note">'+tpIcon('calendar')+' <b>আজকের সারাংশ:</b> আজ এখনো কোনো ট্রেড জার্নালে লেখা হয়নি — ট্রেড যোগ করলেই এখানে দিনের হিসাব দেখা যাবে।</div>';
     return;
   }
-  el.innerHTML = `<div class="tp-panel-title">📅 আজকের সারাংশ <small>— আজকের ট্রেড, জয়-হার আর লাভ/ক্ষতি এক নজরে (ঢাকা তারিখ)</small></div>
+  el.innerHTML = `<div class="tp-panel-title">${tpIcon('calendar')} আজকের সারাংশ <small>— আজকের ট্রেড, জয়-হার আর লাভ/ক্ষতি এক নজরে (ঢাকা তারিখ)</small></div>
     <div class="daily-grid">
       <div class="acc-cell"><div class="v">${tpBn(s.trades)}</div><div class="k">আজকের ট্রেড</div></div>
       <div class="acc-cell"><div class="v up">${tpBn(s.wins)}</div><div class="k">জিতেছো (WIN)</div></div>
@@ -469,8 +469,8 @@ function signalCopyText(s) {
   const best = s.bestMarket
     ? marketDisplayName({ pair: s.bestMarket, type: s.bestType || null })
     : marketDisplayName({ pair: s.pair, type: s.type || marketTypeOf(s.pair, null, null) });
-  return '🎯 TradePulse সিগন্যাল\n' +
-    '🏆 ভালো মার্কেট: ' + best + '\n' +
+  return 'TradePulse সিগন্যাল\n' +
+    'ভালো মার্কেট: ' + best + '\n' +
     'পেয়ার: ' + s.pair + '\n' +
     'দিক: ' + (s.dir === 'CALL' ? 'UP ▲ CALL (BUY)' : 'DOWN ▼ PUT (SELL)') + '\n' +
     'Expiry: ' + s.exp + ' মিনিট\n' +
@@ -482,7 +482,7 @@ function renderCopyBtn() {
   const b = $('copySignalBtn');
   if (!b) return;
   b.disabled = !currentSignal;
-  b.textContent = currentSignal ? '📋 সিগন্যাল কপি করো' : '📋 সিগন্যাল এলে কপি করা যাবে';
+  b.innerHTML = tpIcon('clipboard') + (currentSignal ? ' সিগন্যাল কপি করো' : ' সিগন্যাল এলে কপি করা যাবে');
 }
 function copySignal() {
   const b = $('copySignalBtn');
@@ -490,7 +490,7 @@ function copySignal() {
   const text = signalCopyText(currentSignal);
   const done = ok => {
     if (!b) return;
-    b.textContent = ok ? 'কপি হয়েছে ✅' : 'কপি হয়নি — আবার চেষ্টা করো';
+    b.textContent = ok ? 'কপি হয়েছে' : 'কপি হয়নি — আবার চেষ্টা করো';
     setTimeout(renderCopyBtn, 2200);
   };
   const fallback = () => {
@@ -604,7 +604,7 @@ function renderMyTrades() {
   if (!el) return;
   const s = myTradesSummary(loadJournal(), dhakaDateStr(Date.now()));
   if (!s.overall.trades) {
-    el.innerHTML = '<div class="note">📒 এখনো কোনো ট্রেড লেখা হয়নি — নিচে অ্যামাউন্ট বসিয়ে WIN বা LOSS বাটনে ট্যাপ করলেই প্রথম ট্রেড সেভ হবে।</div>';
+    el.innerHTML = '<div class="note">'+tpIcon('journal')+' এখনো কোনো ট্রেড লেখা হয়নি — নিচে অ্যামাউন্ট বসিয়ে WIN বা LOSS বাটনে ট্যাপ করলেই প্রথম ট্রেড সেভ হবে।</div>';
     return;
   }
   const money = n => (n >= 0 ? '+' : '−') + '$' + tpBn(Math.abs(n).toFixed(2));
